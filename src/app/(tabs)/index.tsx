@@ -13,10 +13,12 @@ import { Screen } from "@/components/ui/screen";
 import {
   getFileLogs,
   getLatestTargetHour,
+  getSplitFileParts,
 } from "@/db/queries/fileworklog.queries";
 import { getCtrLogs } from "@/db/queries/ctr.queries";
 import { useDb } from "@/hooks/useDb";
 import { useDebounce } from "@/hooks/useDebounce";
+import { buildSplitProgress, SplitProgress } from "@/lib/split-file";
 import { calcTargetPagePercent, formatDayLabel, getMonthRange } from "@/lib/utils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 
@@ -125,9 +127,11 @@ const ListHeader = ({
 const DayGroup = ({
   section,
   targetLepPages,
+  splitProgress,
 }: {
   section: FileLogsSection;
   targetLepPages: number;
+  splitProgress: Map<string, SplitProgress>;
 }) => {
   const percent = Number(
     calcTargetPagePercent({
@@ -160,7 +164,7 @@ const DayGroup = ({
       <Card className="overflow-hidden rounded-[18px]">
         {section.data.map((item: FileLogsListItemType, index: number) => (
           <View key={item.id} className={index > 0 ? "border-t border-line" : ""}>
-            <LogCard item={item} />
+            <LogCard item={item} progress={splitProgress.get(item.id)} />
           </View>
         ))}
         {section.ctr && (
@@ -210,6 +214,13 @@ const History = () => {
   const { data: ctrLogs } = useLiveQuery(
     getCtrLogs({ db, startDate, endDate }),
     [startDate, endDate],
+  );
+
+  // Every part, not just this month's, so progress is right across a month end.
+  const { data: splitParts } = useLiveQuery(getSplitFileParts({ db }), []);
+  const splitProgress = useMemo(
+    () => buildSplitProgress(splitParts ?? []),
+    [splitParts],
   );
 
   const { data: targetData } = useLiveQuery(getLatestTargetHour(db));
@@ -289,6 +300,7 @@ const History = () => {
             <DayGroup
               section={section}
               targetLepPages={targetData[0]?.targetLepPages || 0}
+              splitProgress={splitProgress}
             />
           )}
           ListHeaderComponent={

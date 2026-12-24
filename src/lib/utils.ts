@@ -275,11 +275,15 @@ export const formatLogsForSheet = ({
     "OT pages",
     "Target reached (yes/no)",
     "Remarks",
+    "Total pages",
   ];
 
   const fileRows = logs.map((log) => {
     const pagesValue: number | "SML" | "ND-SML" =
-      log.isSml === 0 ? log.lepPages : log.isND === 1 ? "ND-SML" : "SML";
+      // a split SML file shows its pages, or the split would be lost
+      log.isSml === 0 || log.totalPages !== null
+        ? log.lepPages
+        : log.isND === 1 ? "ND-SML" : "SML";
 
     const row: SheetRow = [
       formatDateTime(log.workedAt).dateForSheet,
@@ -288,6 +292,8 @@ export const formatLogsForSheet = ({
       log.isOT === 1 ? pagesValue : "",
       "",
       log.remarks ?? "",
+      // only split files fill the last column
+      ...((log.totalPages !== null ? [log.totalPages] : []) as [number?]),
     ];
     return { workedAt: log.workedAt, row };
   });
@@ -334,7 +340,12 @@ export const validateHeaders = (rows: string[][]): boolean => {
   if (!hasRequiredHeaders) return false;
 
   const optionalHeaders = headers.slice(REQUIRED_HEADERS.length);
-  const allowedOptionalHeaders = ["Compensated file", "QC file", "MDC"];
+  const allowedOptionalHeaders = [
+    "Compensated file",
+    "QC file",
+    "MDC",
+    "Total pages",
+  ];
 
   return (
     optionalHeaders.length <= allowedOptionalHeaders.length &&

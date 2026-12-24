@@ -4,8 +4,10 @@ import { IconTile } from "@/components/ui/list-group";
 import { TypeTag } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/pressable";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { SplitProgress } from "@/lib/split-file";
 import * as Haptics from "expo-haptics";
-import { ChevronRight, FileText } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import { ChevronRight, CornerDownRight, FileText } from "lucide-react-native";
 import React, { useCallback, useRef } from "react";
 import { Text, View } from "react-native";
 import { FileLogsListItemType } from "type";
@@ -22,8 +24,17 @@ const FLAG_LABELS: Partial<Record<keyof FileLogsListItemType, string>> = {
 /**
  * One log row inside a day's card: file icon tile, Journal-Article ID, file
  * type tag (SML / MNL, accented), flag tags (ND, OT, QC, MDC, COMP), page count and chevron. Long-press opens the log details sheet.
+ * A split file also shows its progress, and its latest part a Continue button while pages remain.
  */
-const LogCard = ({ item }: { item: FileLogsListItemType }) => {
+const LogCard = ({
+  item,
+  progress,
+}: {
+  item: FileLogsListItemType;
+  /** Set when the file is split over several days. */
+  progress?: SplitProgress;
+}) => {
+  const router = useRouter();
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
 
   const handleLongPress = useCallback(() => {
@@ -45,6 +56,12 @@ const LogCard = ({ item }: { item: FileLogsListItemType }) => {
           isSml ? "SML" : "Manual",
           ...flags,
           `${item.lepPages} pages`,
+          ...(progress
+            ? [
+                `Part ${progress.part}`,
+                `${progress.pagesSoFar} of ${progress.total} pages done`,
+              ]
+            : []),
         ].join(", ")}
         accessibilityHint="Long press for details"
         className="min-h-[66px] flex-row items-center gap-3 px-3.5 py-3"
@@ -57,11 +74,16 @@ const LogCard = ({ item }: { item: FileLogsListItemType }) => {
           >
             {item.journalId}-{item.articleId}
           </Text>
-          <View className="flex-row gap-1.5">
+          <View className="flex-row flex-wrap gap-1.5">
             <TypeTag label={isSml ? "SML" : "MNL"} accent />
             {flags.map((label) => (
               <TypeTag key={label} label={label} />
             ))}
+            {progress && (
+              <TypeTag
+                label={`Part ${progress.part} · ${progress.pagesSoFar}/${progress.total}`}
+              />
+            )}
           </View>
         </View>
         <Text className="number text-[17px]">{item.lepPages}</Text>
@@ -72,6 +94,35 @@ const LogCard = ({ item }: { item: FileLogsListItemType }) => {
           className="text-muted"
         />
       </PressableScale>
+      {progress?.isLatest && progress.remaining > 0 && (
+        <View className="flex-row items-center justify-between gap-3 px-3.5 pb-3">
+          <Text className="caption flex-1">
+            {progress.remaining} {progress.remaining === 1 ? "page" : "pages"}{" "}
+            left
+          </Text>
+          <PressableScale
+            onPress={() =>
+              router.push({
+                pathname: "/work-log/create",
+                params: { continueFrom: item.id },
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`Continue ${item.journalId}-${item.articleId}`}
+            className="h-11 flex-row items-center gap-1.5 rounded-full bg-accent-soft px-4"
+          >
+            <Icon
+              as={CornerDownRight}
+              size={16}
+              strokeWidth={2}
+              className="text-accent"
+            />
+            <Text className="font-inter-semibold text-sm text-accent">
+              Continue
+            </Text>
+          </PressableScale>
+        </View>
+      )}
       <LogDetailBottomsheet ref={bottomSheetModalRef} id={item.id} />
     </>
   );

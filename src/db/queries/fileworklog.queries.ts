@@ -1,8 +1,9 @@
 import { getPreviousMonthRange } from "@/lib/utils";
-import { and, asc, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, lte } from "drizzle-orm";
 import type { Db } from "type";
 
 import { fileLogs, targetInfo } from "../schema";
+import { fileCountSum } from "./file-count";
 import { countedLepPagesSum } from "./lep-pages";
 
 interface FileLogsWithFilers {
@@ -63,7 +64,7 @@ export const getPreviousMonthSummary = ({
 
   return db
     .select({
-      totalLogs: count(),
+      totalLogs: fileCountSum,
 
       totalLepPages: countedLepPagesSum,
     })
@@ -75,6 +76,41 @@ export const getFileLogById = async (db: Db, id: string) => {
   let [row] = await db.select().from(fileLogs).where(eq(fileLogs.id, id));
 
   return row;
+};
+
+/** Every part of every split file, whatever month it's in. */
+export const getSplitFileParts = ({ db }: { db: Db }) =>
+  db
+    .select({
+      id: fileLogs.id,
+      journalId: fileLogs.journalId,
+      articleId: fileLogs.articleId,
+      lepPages: fileLogs.lepPages,
+      totalPages: fileLogs.totalPages,
+      workedAt: fileLogs.workedAt,
+    })
+    .from(fileLogs)
+    .where(isNotNull(fileLogs.totalPages));
+
+/** The parts of one split file, oldest first. Empty for an ordinary log. */
+export const getPartsOfLog = async (
+  db: Db,
+  log: Pick<
+    typeof fileLogs.$inferSelect,
+    "journalId" | "articleId" | "totalPages"
+  >,
+) => {
+  if (log.totalPages === null) return [];
+  return db
+    .select()
+    .from(fileLogs)
+    .where(
+      and(
+        eq(fileLogs.journalId, log.journalId),
+        eq(fileLogs.articleId, log.articleId),
+      ),
+    )
+    .orderBy(asc(fileLogs.workedAt));
 };
 
 export const getAllTargetHour = (db: Db) => {

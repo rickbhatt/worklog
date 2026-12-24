@@ -92,7 +92,7 @@ const FormInput = <TExtraFields extends Record<string, unknown> = Record<never, 
 }: FormInputProps<TExtraFields>) => {
   const { shadows } = useTheme();
   const [isDatePicketOpen, setIsDatePickerOpen] = useState(false);
-  const numericFields = ["articleId", "lepPages", "timeTaken"];
+  const numericFields = ["articleId", "lepPages", "totalPages", "timeTaken"];
 
   const insets = useSafeAreaInsets();
   const contentInsets = {

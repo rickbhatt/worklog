@@ -25,6 +25,10 @@ export const fileLogs = sqliteTable(
 
     lepPages: integer("lep_pages").notNull(),
 
+    // Only set when a file is split over several days: pages in the whole file,
+    // the same on every part. lepPages is then just that day's share.
+    totalPages: integer("total_pages"),
+
     workedAt: text("worked_at").notNull(), // when the work actually happened
 
     remarks: text("remarks"),

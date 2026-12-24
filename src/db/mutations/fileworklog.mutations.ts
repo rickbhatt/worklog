@@ -1,7 +1,8 @@
 import { fileLogs, targetInfo } from "@/db/models/log.schema";
 import { saveJournalIds } from "@/db/mutations/journal.mutations";
+import { pagesLeft, SML_PAGES } from "@/lib/split-file";
 import { formatDateTime } from "@/lib/utils";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import * as Crypto from "expo-crypto";
 import {
@@ -27,6 +28,27 @@ export class DuplicateFileLogError extends Error {
   }
 }
 
+/** Thrown when the file is already logged on another day and could be continued. */
+export class ContinuationAvailableError extends DuplicateFileLogError {
+  constructor(
+    journalId: string,
+    articleId: string,
+    workedAt: string,
+    public logId: string,
+  ) {
+    super(journalId, articleId, workedAt);
+    this.name = "ContinuationAvailableError";
+  }
+}
+
+/** Thrown when the pages of a split file don't fit its total. */
+export class SplitFileError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SplitFileError";
+  }
+}
+
 // Journal IDs are stored upper case and both IDs trimmed, so the same file
 // can't slip through as "npp2" vs "NPP2" or with stray spaces.
 export const normalizeJournalId = (journalId: string) =>
@@ -36,81 +58,125 @@ export const normalizeArticleId = (articleId: string) => articleId.trim();
 const fileKey = (journalId: string, articleId: string) =>
   `${normalizeJournalId(journalId)}-${normalizeArticleId(articleId)}`;
 
-/** Finds an existing log for the Journal ID + Article ID pair, regardless of its type flags. */
-export const findDuplicateFileLog = async (
-  db: Db,
-  journalId: string,
-  articleId: string,
-  excludeId?: string,
-) => {
-  const [row] = await db
-    .select({
-      id: fileLogs.id,
-      journalId: fileLogs.journalId,
-      articleId: fileLogs.articleId,
-      workedAt: fileLogs.workedAt,
-    })
+/** Every log of the Journal ID + Article ID pair, regardless of its type flags. Oldest first. */
+const getLogsOfFile = (db: Db, journalId: string, articleId: string) =>
+  db
+    .select()
     .from(fileLogs)
     .where(
       and(
         sql`upper(trim(${fileLogs.journalId})) = ${normalizeJournalId(journalId)}`,
         sql`trim(${fileLogs.articleId}) = ${normalizeArticleId(articleId)}`,
-        excludeId ? ne(fileLogs.id, excludeId) : undefined,
       ),
     )
-    .limit(1);
+    .orderBy(asc(fileLogs.workedAt))
+    .all();
 
-  return row;
-};
-
-const assertNotDuplicate = async (
-  db: Db,
-  journalId: string,
-  articleId: string,
-  excludeId?: string,
+/** Checks that this day's pages fit in what the other parts leave of the total. */
+const assertPagesFit = (
+  total: number,
+  pages: number,
+  otherParts: { lepPages: number }[],
 ) => {
-  const existing = await findDuplicateFileLog(db, journalId, articleId, excludeId);
-  if (existing) {
-    throw new DuplicateFileLogError(
-      normalizeJournalId(journalId),
-      normalizeArticleId(articleId),
-      existing.workedAt,
+  if (!(total > 0)) {
+    throw new SplitFileError("Please enter the file's total pages");
+  }
+  const left = pagesLeft(total, ...otherParts.map((p) => p.lepPages));
+  if (pages > left) {
+    throw new SplitFileError(
+      `Only ${Math.max(left, 0)} of ${total} pages are left for this day`,
     );
   }
 };
 
-export const createFileLog = async (db: Db, logData: FileLogsCreateInput) => {
+/**
+ * Saves a log. If the file is already logged on another day this throws
+ * ContinuationAvailableError, unless `continuation` says it's meant as the next
+ * part; then the earlier parts take over this log's total pages and file type.
+ */
+export const createFileLog = async (
+  db: Db,
+  logData: FileLogsCreateInput,
+  { continuation = false }: { continuation?: boolean } = {},
+) => {
   try {
-    await assertNotDuplicate(db, logData.journalId, logData.articleId);
+    const journalId = normalizeJournalId(logData.journalId);
+    const articleId = normalizeArticleId(logData.articleId);
+    const parts = getLogsOfFile(db, journalId, articleId);
+
+    const sameDay = parts.find((p) => p.workedAt === logData.workedAt);
+    // Nothing to continue: ND files have no pages, and an SML file may be done.
+    const finished =
+      logData.isND === 1 ||
+      parts.some((p) => p.isND === 1) ||
+      (parts[0]?.isSml === 1 &&
+        pagesLeft(SML_PAGES, ...parts.map((p) => p.lepPages)) <= 0);
+    const blocking = sameDay ?? (finished ? parts.at(-1) : undefined);
+    if (blocking) {
+      throw new DuplicateFileLogError(journalId, articleId, blocking.workedAt);
+    }
+
+    const latest = parts.at(-1);
+    if (latest && !continuation) {
+      throw new ContinuationAvailableError(
+        journalId,
+        articleId,
+        latest.workedAt,
+        latest.id,
+      );
+    }
+
+    const isSplit = parts.length > 0 || logData.totalPages != null;
+    const totalPages = isSplit ? Number(logData.totalPages ?? 0) : null;
+    if (totalPages !== null) {
+      assertPagesFit(totalPages, Number(logData.lepPages), parts);
+    }
 
     const id = Crypto.randomUUID();
 
-    // Insert the new log entry into the database
-    // [row] is equivalent to rows[0]
-    const [row] = await db
-      .insert(fileLogs)
-      .values({
-        ...logData,
-        journalId: normalizeJournalId(logData.journalId),
-        articleId: normalizeArticleId(logData.articleId),
-        id,
-        createdAt: new Date().toISOString(),
-        updatedAt: undefined,
-      })
-      .returning({
-        id: fileLogs.id,
-        journalId: fileLogs.journalId,
-        articleId: fileLogs.articleId,
-        isCompensatedFile: fileLogs.isCompensatedFile,
-        isQcFile: fileLogs.isQcFile,
-        isMdc: fileLogs.isMdc,
-      });
+    const row = db.transaction((tx) => {
+      if (parts.length > 0) {
+        tx.update(fileLogs)
+          .set({ journalId, articleId, totalPages, isSml: logData.isSml })
+          .where(
+            inArray(
+              fileLogs.id,
+              parts.map((p) => p.id),
+            ),
+          )
+          .run();
+      }
+
+      return tx
+        .insert(fileLogs)
+        .values({
+          ...logData,
+          journalId,
+          articleId,
+          totalPages,
+          id,
+          createdAt: new Date().toISOString(),
+          updatedAt: undefined,
+        })
+        .returning({
+          id: fileLogs.id,
+          journalId: fileLogs.journalId,
+          articleId: fileLogs.articleId,
+          isCompensatedFile: fileLogs.isCompensatedFile,
+          isQcFile: fileLogs.isQcFile,
+          isMdc: fileLogs.isMdc,
+        })
+        .get();
+    });
 
     await saveJournalIds(db, [row.journalId]);
 
     return row;
   } catch (error) {
-    if (!(error instanceof DuplicateFileLogError))
+    if (
+      !(error instanceof DuplicateFileLogError) &&
+      !(error instanceof SplitFileError)
+    )
       console.error("[createFileLog] failed", error);
     throw error;
   }
@@ -133,6 +199,10 @@ export const deleteFileLogById = async (db: Db, id: string) => {
   }
 };
 
+/**
+ * Updates a log. For a split file the Journal ID, Article ID, total pages and
+ * file type belong to the whole file, so they change on every part.
+ */
 export const updateFileLogById = async ({
   db,
   id,
@@ -143,42 +213,78 @@ export const updateFileLogById = async ({
   data: Partial<Omit<FileLogsInsertType, "id" | "createdAt">>;
 }) => {
   try {
-    if (data.journalId !== undefined || data.articleId !== undefined) {
-      let { journalId, articleId } = data;
-      if (journalId === undefined || articleId === undefined) {
-        const [current] = await db
-          .select({ journalId: fileLogs.journalId, articleId: fileLogs.articleId })
-          .from(fileLogs)
-          .where(eq(fileLogs.id, id));
-        journalId ??= current?.journalId;
-        articleId ??= current?.articleId;
-      }
-      if (journalId !== undefined && articleId !== undefined) {
-        await assertNotDuplicate(db, journalId, articleId, id);
-      }
+    const [current] = db
+      .select()
+      .from(fileLogs)
+      .where(eq(fileLogs.id, id))
+      .all();
+    if (!current) throw new Error("This log no longer exists");
+
+    const journalId = normalizeJournalId(data.journalId ?? current.journalId);
+    const articleId = normalizeArticleId(data.articleId ?? current.articleId);
+    const workedAt = data.workedAt ?? current.workedAt;
+
+    const otherParts =
+      current.totalPages === null
+        ? []
+        : getLogsOfFile(db, current.journalId, current.articleId).filter(
+            (p) => p.id !== id,
+          );
+    const otherPartIds = otherParts.map((p) => p.id);
+
+    const duplicate =
+      getLogsOfFile(db, journalId, articleId).find(
+        (p) => p.id !== id && !otherPartIds.includes(p.id),
+      ) ?? otherParts.find((p) => p.workedAt === workedAt);
+    if (duplicate) {
+      throw new DuplicateFileLogError(journalId, articleId, duplicate.workedAt);
     }
 
-    let [row] = await db
-      .update(fileLogs)
-      .set({
-        updatedAt: new Date().toISOString(),
-        ...data,
-        ...(data.journalId !== undefined && {
-          journalId: normalizeJournalId(data.journalId),
-        }),
-        ...(data.articleId !== undefined && {
-          articleId: normalizeArticleId(data.articleId),
-        }),
-      })
-      .where(eq(fileLogs.id, id))
-      .returning({
-        id: fileLogs.id,
-        journalId: fileLogs.journalId,
-        articleId: fileLogs.articleId,
-        isCompensatedFile: fileLogs.isCompensatedFile,
-        isQcFile: fileLogs.isQcFile,
-        isMdc: fileLogs.isMdc,
-      });
+    const nextTotal =
+      data.totalPages === undefined ? current.totalPages : data.totalPages;
+    const isSplit = nextTotal !== null || otherParts.length > 0;
+    const totalPages = isSplit ? Number(nextTotal ?? 0) : null;
+    if (totalPages !== null) {
+      assertPagesFit(
+        totalPages,
+        Number(data.lepPages ?? current.lepPages),
+        otherParts,
+      );
+    }
+
+    const row = db.transaction((tx) => {
+      if (otherParts.length > 0) {
+        tx.update(fileLogs)
+          .set({
+            journalId,
+            articleId,
+            totalPages,
+            isSml: data.isSml ?? current.isSml,
+          })
+          .where(inArray(fileLogs.id, otherPartIds))
+          .run();
+      }
+
+      return tx
+        .update(fileLogs)
+        .set({
+          updatedAt: new Date().toISOString(),
+          ...data,
+          journalId,
+          articleId,
+          totalPages,
+        })
+        .where(eq(fileLogs.id, id))
+        .returning({
+          id: fileLogs.id,
+          journalId: fileLogs.journalId,
+          articleId: fileLogs.articleId,
+          isCompensatedFile: fileLogs.isCompensatedFile,
+          isQcFile: fileLogs.isQcFile,
+          isMdc: fileLogs.isMdc,
+        })
+        .get();
+    });
 
     if (row && data.journalId !== undefined) {
       await saveJournalIds(db, [row.journalId]);
@@ -186,7 +292,10 @@ export const updateFileLogById = async ({
 
     return row;
   } catch (error) {
-    if (!(error instanceof DuplicateFileLogError))
+    if (
+      !(error instanceof DuplicateFileLogError) &&
+      !(error instanceof SplitFileError)
+    )
       console.error("Could not update file log", error);
     throw error;
   }
@@ -235,7 +344,8 @@ const CHUNK_SIZE = 100;
 
 /**
  * Inserts imported logs, skipping any Journal ID + Article ID pair that is
- * already in the database or appears earlier in the same import.
+ * already in the database or appears earlier in the same import. The exception
+ * is another day of a split file: same total pages, new date, pages that fit.
  * Returns how many rows were inserted and skipped.
  */
 export const createBulkFileLogs = async (
@@ -244,20 +354,45 @@ export const createBulkFileLogs = async (
 ) => {
   try {
     const existing = await db
-      .select({ journalId: fileLogs.journalId, articleId: fileLogs.articleId })
+      .select({
+        journalId: fileLogs.journalId,
+        articleId: fileLogs.articleId,
+        workedAt: fileLogs.workedAt,
+        lepPages: fileLogs.lepPages,
+        totalPages: fileLogs.totalPages,
+      })
       .from(fileLogs);
-    const seen = new Set(existing.map((r) => fileKey(r.journalId, r.articleId)));
+
+    type SeenFile = { total: number | null; left: number; dates: Set<string> };
+    const seen = new Map<string, SeenFile>();
+    const remember = (key: string, item: (typeof data)[number]) => {
+      const total = item.totalPages ?? null;
+      const file = seen.get(key) ?? { total, left: total ?? 0, dates: new Set() };
+      file.left -= item.lepPages;
+      file.dates.add(item.workedAt);
+      seen.set(key, file);
+    };
+    const isNextPart = (file: SeenFile, item: (typeof data)[number]) =>
+      file.total !== null &&
+      file.total === item.totalPages &&
+      !file.dates.has(item.workedAt) &&
+      item.lepPages <= file.left;
+
+    for (const row of existing) {
+      remember(fileKey(row.journalId, row.articleId), { ...row, id: "", timeTaken: 0 });
+    }
 
     const rows: (typeof fileLogs.$inferInsert)[] = [];
     let skipped = 0;
 
     for (const item of data) {
       const key = fileKey(item.journalId, item.articleId);
-      if (seen.has(key)) {
+      const file = seen.get(key);
+      if (file && !isNextPart(file, item)) {
         skipped++;
         continue;
       }
-      seen.add(key);
+      remember(key, item);
       rows.push({
         ...item,
         journalId: normalizeJournalId(item.journalId),

@@ -1,3 +1,4 @@
+import AlertDialogBox from "@/components/alert-dialogbox";
 import CtrLogForm from "@/components/ctr-log-form";
 import FileWorklogForm from "@/components/file-worklog-form";
 import ScreenHeader from "@/components/screen-header";
@@ -8,20 +9,46 @@ import {
   DuplicateCtrLogError,
 } from "@/db/mutations/ctr.mutations";
 import {
+  ContinuationAvailableError,
   createFileLog,
   DuplicateFileLogError,
+  SplitFileError,
 } from "@/db/mutations/fileworklog.mutations";
+import { getFileLogById, getPartsOfLog } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
-import { validateForm } from "@/lib/utils";
-import React, { useState } from "react";
+import { pagesLeft, SML_PAGES } from "@/lib/split-file";
+import { formatDateTime, validateForm } from "@/lib/utils";
+import { useLocalSearchParams } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { toast } from "sonner-native";
-import { FileLogsCreateInput } from "type";
+import {
+  FileLogsCreateInput,
+  FileLogsSelectType,
+  FileWorklogFormData,
+} from "type";
 
 const LOG_KINDS = [
   { label: "File log", value: "file" },
   { label: "CTR", value: "ctr" },
 ] as const;
+
+const EMPTY_FORM: FileWorklogFormData = {
+  journalId: undefined,
+  articleId: undefined,
+  lepPages: undefined,
+  totalPages: undefined,
+  timeTaken: undefined,
+  workedAt: undefined,
+  isSml: 0,
+  isOT: 0,
+  isND: 0,
+  isCompensatedFile: 0,
+  isQcFile: 0,
+  isMdc: 0,
+  remarks: undefined,
+  isSplit: false,
+};
 
 type LogKind = (typeof LOG_KINDS)[number]["value"];
 
@@ -29,22 +56,76 @@ const CreateWorkLog = () => {
   const [kind, setKind] = useState<LogKind>("file");
   const [ctrWorkedAt, setCtrWorkedAt] = useState<string | undefined>();
 
-  const [formData, setFormData] = useState<Partial<FileLogsCreateInput>>({
-    journalId: undefined,
-    articleId: undefined,
-    lepPages: undefined,
-    timeTaken: undefined,
-    workedAt: undefined,
-    isSml: 0,
-    isOT: 0,
-    isND: 0,
-    isCompensatedFile: 0,
-    isQcFile: 0,
-    isMdc: 0,
-    remarks: undefined,
-  });
+  const [formData, setFormData] = useState<FileWorklogFormData>(EMPTY_FORM);
+
+  // Set when this log is the next day of a file that's already logged.
+  const { continueFrom } = useLocalSearchParams<{ continueFrom?: string }>();
+  const [earlierParts, setEarlierParts] = useState<FileLogsSelectType[]>([]);
+  const [continuable, setContinuable] =
+    useState<ContinuationAvailableError | null>(null);
 
   const db = useDb();
+
+  /** Turns the form into the next part of the given log's file. */
+  const startContinuation = useCallback(
+    async (logId: string, keepPages: boolean) => {
+      try {
+        const log = await getFileLogById(db, logId);
+        if (!log) {
+          toast.error("The earlier log no longer exists");
+          return;
+        }
+        const splitParts = await getPartsOfLog(db, log);
+        const parts = splitParts.length > 0 ? splitParts : [log];
+
+        const totalPages =
+          log.totalPages ?? (log.isSml === 1 ? SML_PAGES : undefined);
+        const left = pagesLeft(totalPages, ...parts.map((p) => p.lepPages));
+
+        setEarlierParts(parts);
+        setFormData((prev) => ({
+          ...prev,
+          journalId: log.journalId,
+          articleId: log.articleId,
+          isSml: log.isSml,
+          isND: 0,
+          isSplit: true,
+          totalPages: totalPages ?? prev.totalPages,
+          ...(!keepPages && {
+            isQcFile: log.isQcFile,
+            isMdc: log.isMdc,
+            remarks: log.isQcFile === 1 ? "QC" : undefined,
+          }),
+          lepPages:
+            totalPages !== undefined && (!keepPages || log.isSml === 1)
+              ? left
+              : prev.lepPages,
+        }));
+      } catch (error) {
+        console.error("Failed to load the earlier log", error);
+        toast.error("Failed to load the earlier log");
+      }
+    },
+    [db],
+  );
+
+  useEffect(() => {
+    if (continueFrom) startContinuation(continueFrom, false);
+  }, [continueFrom, startContinuation]);
+
+  // Changing the IDs makes it a different file, so it's no longer a continuation.
+  const handleFormChange: typeof setFormData = (action) => {
+    const next = typeof action === "function" ? action(formData) : action;
+    if (
+      earlierParts.length > 0 &&
+      (next.journalId !== formData.journalId ||
+        next.articleId !== formData.articleId)
+    ) {
+      setEarlierParts([]);
+    }
+    setFormData(action);
+  };
+
   const handleSubmit = async () => {
     const requiredFields = [
       { key: "journalId", message: "Please enter a journal ID" },
@@ -61,6 +142,11 @@ const CreateWorkLog = () => {
       return;
     }
 
+    if (formData.isSplit && !Number(formData.totalPages)) {
+      toast.error("Please enter the file's total pages");
+      return;
+    }
+
     if (formData.isCompensatedFile && !formData.remarks) {
       toast.error(
         "Please enter the date of work for compensated file in the remarks field",
@@ -72,6 +158,7 @@ const CreateWorkLog = () => {
       journalId: formData.journalId!,
       articleId: formData.articleId!,
       lepPages: formData.lepPages!,
+      totalPages: formData.isSplit ? formData.totalPages : null,
       timeTaken: formData.timeTaken!,
       workedAt: formData.workedAt!,
       isSml: formData.isSml,
@@ -84,26 +171,23 @@ const CreateWorkLog = () => {
     };
 
     try {
-      await createFileLog(db, payload);
-
-      setFormData({
-        journalId: undefined,
-        articleId: undefined,
-        lepPages: undefined,
-        timeTaken: undefined,
-        workedAt: undefined,
-        isSml: 0,
-        isOT: 0,
-        isND: 0,
-        isCompensatedFile: 0,
-        isQcFile: 0,
-        isMdc: 0,
-        remarks: undefined,
+      await createFileLog(db, payload, {
+        continuation: earlierParts.length > 0,
       });
+
+      setFormData(EMPTY_FORM);
+      setEarlierParts([]);
 
       toast.success("Log saved successfully");
     } catch (error) {
-      if (error instanceof DuplicateFileLogError) {
+      if (error instanceof ContinuationAvailableError) {
+        setContinuable(error);
+        return;
+      }
+      if (
+        error instanceof DuplicateFileLogError ||
+        error instanceof SplitFileError
+      ) {
         toast.error(error.message);
         return;
       }
@@ -141,8 +225,9 @@ const CreateWorkLog = () => {
       {kind === "file" ? (
         <FileWorklogForm
           value={formData}
-          onChange={setFormData}
+          onChange={handleFormChange}
           onSubmit={handleSubmit}
+          otherParts={earlierParts}
         />
       ) : (
         <CtrLogForm
@@ -151,6 +236,19 @@ const CreateWorkLog = () => {
           onSubmit={handleCtrSubmit}
         />
       )}
+      <AlertDialogBox
+        open={continuable !== null}
+        onOpenChange={(open) => !open && setContinuable(null)}
+        title={`Continue ${continuable?.journalId}-${continuable?.articleId}?`}
+        description={`This file is already logged on ${
+          formatDateTime(continuable?.workedAt).shortDateWithYear
+        }. You can add this log as another day of the same file.`}
+        cancelText="Cancel"
+        actionText="Continue file"
+        onAction={() =>
+          continuable && startContinuation(continuable.logId, true)
+        }
+      />
     </Screen>
   );
 };

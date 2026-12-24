@@ -237,7 +237,7 @@ const Insights = () => {
 
   return (
     <Screen>
-      {summary?.totalLogs > 0 ? (
+      {summary?.entryCount > 0 ? (
         <ScrollView
           className="flex-1"
           contentContainerClassName="flex-col gap-4 px-5 pt-4"

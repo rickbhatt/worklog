@@ -4,8 +4,9 @@ import { Icon } from "@/components/ui/icon";
 import { TypeTag } from "@/components/ui/pill";
 import { useSheetStyles } from "@/components/ui/sheet";
 import { deleteFileLogById } from "@/db/mutations/fileworklog.mutations";
-import { getFileLogById } from "@/db/queries/fileworklog.queries";
+import { getFileLogById, getPartsOfLog } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
+import { pagesLeft } from "@/lib/split-file";
 import { convertTimeTakenToHoursMins, formatDateTime } from "@/lib/utils";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import { useRouter } from "expo-router";
@@ -25,6 +26,7 @@ const LogDetailBottomsheet = ({
 }) => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [fileLog, setFileLog] = useState<FileLogsSelectType | null>(null);
+  const [parts, setParts] = useState<FileLogsSelectType[]>([]);
   const [isAlertDialogOpen, setIsAlertDialogOpen] = useState<boolean>(false);
 
   const db = useDb();
@@ -45,6 +47,7 @@ const LogDetailBottomsheet = ({
       const row = await getFileLogById(db, id);
 
       setFileLog(row);
+      setParts(await getPartsOfLog(db, row));
     } catch {
       toast.error("Failed to get log");
     }
@@ -176,6 +179,40 @@ const LogDetailBottomsheet = ({
               </View>
             ))}
           </View>
+          {fileLog && fileLog.totalPages !== null && (
+            <View className="gap-1.5">
+              <View className="flex-row items-center justify-between">
+                <Text className="form-label">All days</Text>
+                <Text className="caption">
+                  {pagesLeft(
+                    fileLog.totalPages,
+                    ...parts.map((part) => part.lepPages),
+                  )}{" "}
+                  of {fileLog.totalPages} pages left
+                </Text>
+              </View>
+              <View className="overflow-hidden rounded-[18px] border border-line bg-raised">
+                {parts.map((part, index) => (
+                  <View
+                    key={part.id}
+                    className={
+                      index > 0
+                        ? "flex-row items-center justify-between border-t border-line px-4 py-3"
+                        : "flex-row items-center justify-between px-4 py-3"
+                    }
+                  >
+                    <Text className="font-inter text-sm text-muted">
+                      {formatDateTime(part.workedAt).shortDateWithYear}
+                    </Text>
+                    <Text className="font-inter-semibold text-sm tabular-nums text-foreground">
+                      {part.lepPages} pages ·{" "}
+                      {convertTimeTakenToHoursMins(part.timeTaken)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
           {fileLog?.remarks ? (
             <View className="gap-1.5">
               <Text className="form-label">Remarks</Text>

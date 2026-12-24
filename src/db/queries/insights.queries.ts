@@ -3,6 +3,11 @@ import { getMonthRange } from "@/lib/utils";
 import { and, count, gte, lte, sql } from "drizzle-orm";
 import { Db } from "type";
 
+import {
+  fileCountSum,
+  manualFileCountSum,
+  smlFileCountSum,
+} from "./file-count";
 import { countedLepPagesSum } from "./lep-pages";
 
 export const getInsightsQuery = ({ db, month }: { db: Db; month: string }) => {
@@ -12,17 +17,16 @@ export const getInsightsQuery = ({ db, month }: { db: Db; month: string }) => {
 
   return db
     .select({
-      totalLogs: count(),
+      // every log, so a month with only unfinished split files isn't "empty"
+      entryCount: count(),
+
+      totalLogs: fileCountSum,
 
       totalLepPages: countedLepPagesSum,
 
-      smlCount: sql<number>`
-        sum(case when ${fileLogs.isSml} = 1 then 1 else 0 end)
-      `,
+      smlCount: smlFileCountSum,
 
-      manualCount: sql<number>`
-        sum(case when ${fileLogs.isSml} = 0 then 1 else 0 end)
-      `,
+      manualCount: manualFileCountSum,
     })
     .from(fileLogs)
     .where(and(gte(fileLogs.workedAt, start), lte(fileLogs.workedAt, end)));

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
 import { ToggleChip } from "@/components/ui/toggle-chip";
+import { pagesLeft, SML_PAGES } from "@/lib/split-file";
 import { getCurrentDate } from "@/lib/utils";
 import React from "react";
 import { Text as RNText, View } from "react-native";
@@ -29,12 +30,32 @@ const FileWorklogForm = ({
   onSubmit,
   onChange,
   submitLabel = "Save log",
+  otherParts = [],
 }: FileWorklogFormProps) => {
   const { bottom } = useSafeAreaInsets();
 
   const journal = useJournalIdSuggestions(value.journalId);
 
   const keyboard = useKeyboardState();
+
+  const isSplit = !!value.isSplit;
+  const left = pagesLeft(
+    value.totalPages,
+    value.lepPages,
+    ...otherParts.map((p) => p.lepPages),
+  );
+
+  const toggleSplit = () =>
+    onChange((prev) => {
+      const split = !prev.isSplit;
+      return {
+        ...prev,
+        isSplit: split,
+        totalPages: split && prev.isSml === 1 ? SML_PAGES : undefined,
+        // an unsplit SML file is always the full page count
+        lepPages: !split && prev.isSml === 1 ? SML_PAGES : prev.lepPages,
+      };
+    });
 
   const handleInputChange = (field: FieldName, rawValue: string | number) => {
     if (field === "isSml") {
@@ -43,7 +64,9 @@ const FileWorklogForm = ({
       onChange((prev) => ({
         ...prev,
         isSml: smlValue,
-        lepPages: smlValue === 1 ? 15 : undefined,
+        ...(prev.isSplit
+          ? { totalPages: smlValue === 1 ? SML_PAGES : undefined }
+          : { lepPages: smlValue === 1 ? SML_PAGES : undefined }),
         isND: smlValue === 0 ? 0 : prev.isND,
       }));
     } else if (field === "isND") {
@@ -51,7 +74,7 @@ const FileWorklogForm = ({
       onChange((prev) => ({
         ...prev,
         isND: ndValue,
-        lepPages: ndValue === 1 ? 0 : 15,
+        lepPages: ndValue === 1 ? 0 : SML_PAGES,
         timeTaken: ndValue === 1 ? 0 : prev.timeTaken,
       }));
     } else if (field === "isQcFile") {
@@ -74,7 +97,7 @@ const FileWorklogForm = ({
 
   // "Mark as" chips (they replace the old checkboxes). ND only applies to SML.
   const markAs: { field: FieldName; label: string; value?: number | null }[] = [
-    ...(value.isSml === 1
+    ...(value.isSml === 1 && !isSplit
       ? [{ field: "isND" as FieldName, label: "ND", value: value.isND }]
       : []),
     { field: "isOT", label: "OT", value: value.isOT },
@@ -141,12 +164,12 @@ const FileWorklogForm = ({
 
         <View className="flex-row gap-3">
           <FormInput
-            label="LEP pages"
+            label={isSplit ? "Pages this day" : "LEP pages"}
             value={value.lepPages}
             inputMode="numeric"
             maxLength={3}
             placeholder="63"
-            editable={value.isSml !== 1}
+            editable={value.isSml !== 1 || isSplit}
             name="lepPages"
             onChange={handleInputChange}
             suffix="pages"
@@ -168,6 +191,43 @@ const FileWorklogForm = ({
             rowMode
           />
         </View>
+
+        {isSplit && (
+          <View className="gap-2">
+            <FormInput
+              label="Total pages in file"
+              value={value.totalPages}
+              inputMode="numeric"
+              maxLength={3}
+              placeholder="90"
+              editable={value.isSml !== 1}
+              name="totalPages"
+              onChange={handleInputChange}
+              suffix="pages"
+              numeric
+            />
+            {Number(value.totalPages) > 0 && (
+              <RNText className="caption">
+                {left < 0
+                  ? `${-left} more than the file's total`
+                  : left === 0
+                    ? "This finishes the file"
+                    : `${left} left after this day`}
+              </RNText>
+            )}
+          </View>
+        )}
+
+        {/* A file with other days logged stays split; ND has no pages to split. */}
+        {otherParts.length === 0 && value.isND !== 1 && (
+          <View className="flex-row">
+            <ToggleChip
+              label="Continues another day"
+              selected={isSplit}
+              onToggle={toggleSplit}
+            />
+          </View>
+        )}
 
         <View className="form-group">
           <RNText className="form-label">Mark as</RNText>

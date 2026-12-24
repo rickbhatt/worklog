@@ -36,6 +36,10 @@ const REQUIRED_COLUMNS = [
   { name: "Compensated file", hint: "yes/no (optional)" },
   { name: "QC file", hint: "yes/no (optional)" },
   { name: "MDC", hint: "Mandatory checks, yes/no (optional)" },
+  {
+    name: "Total pages",
+    hint: "Only for a file split over several days: pages in the whole file, on each day's row (optional)",
+  },
 ];
 
 const ImportData = () => {
@@ -109,6 +113,7 @@ const ImportData = () => {
       const compensatedFileIndex = headers.indexOf("Compensated file");
       const qcFileIndex = headers.indexOf("QC file");
       const mdcIndex = headers.indexOf("MDC");
+      const totalPagesIndex = headers.indexOf("Total pages");
       const parseBooleanCell = (value: unknown) =>
         ["1", "true", "yes", "y"].includes(
           value?.toString().trim().toLowerCase() ?? "",
@@ -122,11 +127,16 @@ const ImportData = () => {
         const isQcFile = parseBooleanCell(item[qcFileIndex]);
         const isMdc = mdcIndex === -1 ? 0 : parseBooleanCell(item[mdcIndex]);
 
+        // A total that isn't more than the row's own pages means no split.
+        const total = Number(item[totalPagesIndex]);
+        const isSplit = fileType !== "nd-sml" && total > Number(item[3]);
+
         return {
           workedAt: item[0],
           journalId: item[1],
           articleId: item[2],
           lepPages: Number(item[3]),
+          totalPages: isSplit ? total : null,
           isSml: fileType === "manual" ? 0 : 1,
           isND: fileType === "nd-sml" ? 1 : 0,
           timeTaken: Number(item[5]),

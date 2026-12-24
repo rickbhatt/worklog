@@ -3,19 +3,21 @@ import ScreenHeader from "@/components/screen-header";
 import { Screen } from "@/components/ui/screen";
 import {
   DuplicateFileLogError,
+  SplitFileError,
   updateFileLogById,
 } from "@/db/mutations/fileworklog.mutations";
-import { getFileLogById } from "@/db/queries/fileworklog.queries";
+import { getFileLogById, getPartsOfLog } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner-native";
-import { FileLogsCreateInput, FileLogsInsertType } from "type";
+import { FileLogsSelectType, FileWorklogFormData } from "type";
 
 const EditFileLog = () => {
   const { id } = useLocalSearchParams();
 
-  const [formData, setFormData] = useState<Partial<FileLogsCreateInput>>({});
+  const [formData, setFormData] = useState<FileWorklogFormData>({});
+  const [otherParts, setOtherParts] = useState<FileLogsSelectType[]>([]);
 
   const db = useDb();
 
@@ -24,7 +26,9 @@ const EditFileLog = () => {
     try {
       const row = await getFileLogById(db, id as string);
 
-      const initialData: FileLogsCreateInput = {
+      const parts = await getPartsOfLog(db, row);
+
+      const initialData: FileWorklogFormData = {
         journalId: row.journalId,
         articleId: row.articleId,
         lepPages: row.lepPages,
@@ -37,7 +41,11 @@ const EditFileLog = () => {
         isQcFile: row.isQcFile,
         isMdc: row.isMdc,
         remarks: row.remarks,
+        totalPages: row.totalPages,
+        isSplit: row.totalPages !== null,
       };
+
+      setOtherParts(parts.filter((part) => part.id !== row.id));
 
       setFormData(initialData);
     } catch {
@@ -45,7 +53,7 @@ const EditFileLog = () => {
     }
   };
 
-  const handleSubmit = async (data: Partial<FileLogsInsertType>) => {
+  const handleSubmit = async ({ isSplit, ...data }: FileWorklogFormData) => {
     if (formData.isCompensatedFile && !data.remarks) {
       toast.error(
         "Please enter the date of work for compensated file in the remarks field",
@@ -56,12 +64,16 @@ const EditFileLog = () => {
       let row = await updateFileLogById({
         db,
         id: id as string,
-        data,
+        // chip on without a total is 0, which the update rejects with a message
+        data: { ...data, totalPages: isSplit ? (data.totalPages ?? 0) : null },
       });
 
       toast.success(`Updated ${row?.journalId}-${row?.articleId} successfully`);
     } catch (error) {
-      if (error instanceof DuplicateFileLogError) {
+      if (
+        error instanceof DuplicateFileLogError ||
+        error instanceof SplitFileError
+      ) {
         toast.error(error.message);
         return;
       }
@@ -85,6 +97,7 @@ const EditFileLog = () => {
         onChange={setFormData}
         onSubmit={handleSubmit}
         submitLabel="Update log"
+        otherParts={otherParts}
       />
     </Screen>
   );

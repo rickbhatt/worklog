@@ -87,10 +87,17 @@ export type InputModeOptions =
   | "email"
   | "url";
 
+/** isSplit is form-only: the "Continues another day" chip. */
+export type FileWorklogFormData = Partial<FileLogsCreateInput> & {
+  isSplit?: boolean;
+};
+
 export interface FileWorklogFormProps {
-  value: Partial<FileLogsCreateInput>;
-  onChange: React.Dispatch<React.SetStateAction<Partial<FileLogsCreateInput>>>;
-  onSubmit: (data: Partial<FileLogsCreateInput>) => void;
+  value: FileWorklogFormData;
+  onChange: React.Dispatch<React.SetStateAction<FileWorklogFormData>>;
+  onSubmit: (data: FileWorklogFormData) => void;
+  /** Other days this file is already logged on. The file stays split while there are any. */
+  otherParts?: { lepPages: number }[];
   /** Text on the submit button. Defaults to "Save log". */
   submitLabel?: string;
 }
@@ -135,6 +142,7 @@ export type FileLogsListItemType = Pick<
   | "articleId"
   | "timeTaken"
   | "lepPages"
+  | "totalPages"
   | "workedAt"
   | "isSml"
   | "isOT"
@@ -191,6 +199,7 @@ type SheetRow = [
   number | "SML" | "ND-SML" | "",
   "",
   string,
+  totalPages?: number,
 ];
 type SheetData = SheetRow[];
 

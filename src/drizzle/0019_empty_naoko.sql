@@ -1,0 +1,1 @@
+ALTER TABLE `file_logs` ADD `total_pages` integer;
