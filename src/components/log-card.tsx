@@ -97,6 +97,9 @@ const LogCard = ({
             left
           </Text>
           <PressableScale
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            }}
             afterPress={() =>
               router.push({
                 pathname: "/work-log/create",
