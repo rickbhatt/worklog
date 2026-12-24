@@ -1,16 +1,43 @@
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/pressable";
-import { useTheme } from "@/theme/theme-provider";
+import { cn } from "@/lib/utils";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft, type LucideIcon } from "lucide-react-native";
 import React from "react";
 import { Text, View } from "react-native";
 import { ScreenHeaderProps } from "type";
 
+/** White 44×44 icon button in a header (back, settings). */
+export const HeaderButton = ({
+  icon,
+  label,
+  onPress,
+  afterPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  onPress?: () => void;
+  /** Use this one to open a screen (see `PressableScale`). */
+  afterPress?: () => void;
+}) => (
+  <PressableScale
+    onPress={() => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      onPress?.();
+    }}
+    afterPress={afterPress}
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    className="h-11 w-11 items-center justify-center rounded-[14px] border-[1.5px] border-ink bg-surface"
+  >
+    <Icon as={icon} size={20} strokeWidth={2.2} className="text-foreground" />
+  </PressableScale>
+);
+
 /**
- * Pushed-screen header: 44×44 rounded back button (surface + border), then the
- * title, vertically centred, and an optional element on the right.
+ * Pushed-screen header: back button, then the title, vertically centred, and
+ * an optional element on the right.
  */
 const ScreenHeader = ({
   title,
@@ -18,35 +45,24 @@ const ScreenHeader = ({
   right,
 }: ScreenHeaderProps) => {
   const router = useRouter();
-  const { shadows } = useTheme();
-
-  const handleBackPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.back();
-  };
 
   return (
     <View className="flex-row items-center gap-3.5 px-5 pb-3 pt-4">
       {backButtonVisible && (
-        <PressableScale
-          onPress={handleBackPress}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          className="h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface"
-          style={{ boxShadow: shadows.card }}
-        >
-          <Icon
-            as={ChevronLeft}
-            size={20}
-            strokeWidth={2}
-            className="text-foreground"
-          />
-        </PressableScale>
+        <HeaderButton
+          icon={ChevronLeft}
+          label="Go back"
+          onPress={() => router.back()}
+        />
       )}
       <Text
         numberOfLines={1}
         accessibilityRole="header"
-        className="title-pushed min-w-0 flex-1"
+        className={cn(
+          "title-pushed min-w-0 flex-1",
+          // leaves room for the button
+          right && "text-[21px]",
+        )}
       >
         {title}
       </Text>

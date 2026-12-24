@@ -1,40 +1,35 @@
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
-import { LinearGradient } from "expo-linear-gradient";
+import { hardShadow } from "@/theme/tokens";
 import React from "react";
-import { StyleSheet, View, type ViewProps } from "react-native";
+import { View, type ViewProps } from "react-native";
 
-type CardProps = ViewProps & { className?: string };
-
-/** Surface card: 1px line border, 20px radius, soft shadow. */
-export const Card = ({ className, style, ...props }: CardProps) => {
-  const { shadows } = useTheme();
-  return (
-    <View
-      className={cn("rounded-[20px] border border-line bg-surface", className)}
-      style={[{ boxShadow: shadows.card }, style]}
-      {...props}
-    />
-  );
+type CardProps = ViewProps & {
+  className?: string;
+  /** Heavier outline and a hard shadow, for a screen's main card. */
+  raised?: boolean;
 };
 
-/** Gradient hero card (24px radius, coloured shadow). Text on it is white. */
-export const HeroCard = ({ className, style, children, ...props }: CardProps) => {
-  const { gradient, shadows } = useTheme();
-  return (
-    <View
-      className={cn("rounded-[24px] p-[22px]", className)}
-      style={[{ boxShadow: shadows.glow }, style]}
-      {...props}
-    >
-      <LinearGradient
-        pointerEvents="none"
-        colors={gradient.colors}
-        start={gradient.start}
-        end={gradient.end}
-        style={[StyleSheet.absoluteFill, { borderRadius: 24 }]}
-      />
-      {children}
-    </View>
-  );
-};
+/** White card with an ink outline. */
+export const Card = ({ className, style, raised, ...props }: CardProps) => (
+  <View
+    className={cn(
+      "rounded-[18px] border-[1.5px] border-ink bg-surface",
+      raised && "border-2",
+      className,
+    )}
+    style={[raised && { boxShadow: hardShadow("bold") }, style]}
+    {...props}
+  />
+);
+
+/** Yellow card with the heaviest outline and shadow. */
+export const HeroCard = ({ className, style, ...props }: CardProps) => (
+  <View
+    className={cn(
+      "rounded-[20px] border-[2.5px] border-ink bg-accent",
+      className,
+    )}
+    style={[{ boxShadow: hardShadow("dialog") }, style]}
+    {...props}
+  />
+);

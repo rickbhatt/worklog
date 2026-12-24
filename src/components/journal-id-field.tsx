@@ -4,7 +4,7 @@ import { searchJournalIds } from "@/db/queries/journal.queries";
 import { useDb } from "@/hooks/useDb";
 import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
+import { COLORS } from "@/theme/tokens";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
@@ -100,14 +100,13 @@ export const JournalIdSuggestions = ({
   suggestions: string[];
   onSelect: (journalId: string) => void;
 }) => {
-  const { shadows } = useTheme();
   const q = query.trim().toUpperCase();
 
   return (
     <View
       accessibilityRole="menu"
-      className="-mt-3.5 overflow-hidden rounded-[14px] border border-line bg-surface"
-      style={{ boxShadow: shadows.card }}
+      className="-mt-[9px] overflow-hidden rounded-[14px] border-[1.5px] border-ink bg-surface"
+      style={{ boxShadow: `0px 5px 0px 0px ${COLORS.menuShadow}` }}
     >
       {suggestions.map((id, i) => {
         const at = q ? id.indexOf(q) : -1;
@@ -122,14 +121,14 @@ export const JournalIdSuggestions = ({
             }}
             className={cn(
               "h-12 justify-center px-4",
-              i > 0 && "border-t border-line",
+              i > 0 && "border-t-[1.5px] border-line",
             )}
           >
-            <Text className="font-inter-medium text-base text-foreground">
+            <Text className="font-manrope-bold text-base text-foreground">
               {at >= 0 ? (
                 <>
                   {id.slice(0, at)}
-                  <Text className="font-inter-semibold text-accent">
+                  <Text className="bg-accent font-manrope-extrabold">
                     {id.slice(at, at + q.length)}
                   </Text>
                   {id.slice(at + q.length)}

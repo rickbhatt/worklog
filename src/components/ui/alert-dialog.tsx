@@ -1,4 +1,3 @@
-import { buttonTextVariants, buttonVariants } from "@/components/ui/button";
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
@@ -7,7 +6,7 @@ import * as React from "react";
 import { Platform, View, type ViewProps } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
 import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
-import { useTheme } from "@/theme/theme-provider";
+import { COLORS, hardShadow } from "@/theme/tokens";
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -26,13 +25,12 @@ function AlertDialogOverlay({
   React.RefAttributes<AlertDialogPrimitive.OverlayRef> & {
     children?: React.ReactNode;
   }) {
-  const { colors } = useTheme();
   return (
     <FullWindowOverlay>
       <AlertDialogPrimitive.Overlay
-        style={{ backgroundColor: colors.backdrop }}
+        style={{ backgroundColor: COLORS.backdrop }}
         className={cn(
-          "absolute bottom-0 left-0 right-0 top-0 z-50 flex items-center justify-center p-2",
+          "absolute bottom-0 left-0 right-0 top-0 z-50 flex items-center justify-center px-6",
           Platform.select({
             web: "animate-in fade-in-0 fixed",
           }),
@@ -41,7 +39,7 @@ function AlertDialogOverlay({
         {...props}
       >
         <NativeOnlyAnimatedView
-          className="w-[92%]"
+          className="w-full"
           entering={FadeIn.duration(200).delay(50)}
           exiting={FadeOut.duration(150)}
         >
@@ -65,13 +63,14 @@ function AlertDialogContent({
       <AlertDialogOverlay>
         <AlertDialogPrimitive.Content
           className={cn(
-            "bg-surface border-line z-50 flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 rounded-[22px] border p-6",
+            "bg-surface border-ink z-50 flex w-full flex-col gap-[22px] rounded-[20px] border-[2.5px] px-[22px] py-6",
             Platform.select({
               web: "animate-in fade-in-0 zoom-in-95 duration-200",
             }),
             className,
           )}
           {...props}
+          style={{ boxShadow: hardShadow("dialog") }}
         />
       </AlertDialogOverlay>
     </AlertDialogPortal>
@@ -105,7 +104,7 @@ function AlertDialogTitle({
   React.RefAttributes<AlertDialogPrimitive.TitleRef>) {
   return (
     <AlertDialogPrimitive.Title
-      className={cn("font-manrope-bold text-[19px] text-foreground", className)}
+      className={cn("font-manrope-extrabold text-xl leading-[26px] tracking-[-0.3px] text-foreground", className)}
       {...props}
     />
   );
@@ -118,48 +117,14 @@ function AlertDialogDescription({
   React.RefAttributes<AlertDialogPrimitive.DescriptionRef>) {
   return (
     <AlertDialogPrimitive.Description
-      className={cn("font-inter text-muted text-sm leading-5", className)}
+      className={cn("font-manrope-semibold text-muted text-[15px] leading-[22px]", className)}
       {...props}
     />
   );
 }
 
-function AlertDialogAction({
-  className,
-  ...props
-}: AlertDialogPrimitive.ActionProps &
-  React.RefAttributes<AlertDialogPrimitive.ActionRef>) {
-  return (
-    <TextClassContext.Provider value={buttonTextVariants({ className })}>
-      <AlertDialogPrimitive.Action
-        className={cn(buttonVariants(), className)}
-        {...props}
-      />
-    </TextClassContext.Provider>
-  );
-}
-
-function AlertDialogCancel({
-  className,
-  ...props
-}: AlertDialogPrimitive.CancelProps &
-  React.RefAttributes<AlertDialogPrimitive.CancelRef>) {
-  return (
-    <TextClassContext.Provider
-      value={buttonTextVariants({ className, variant: "outline" })}
-    >
-      <AlertDialogPrimitive.Cancel
-        className={cn(buttonVariants({ variant: "outline" }), className)}
-        {...props}
-      />
-    </TextClassContext.Provider>
-  );
-}
-
 export {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { useSheetStyles } from "@/components/ui/sheet";
+import { sheetStyles } from "@/components/ui/sheet";
 import { Text as UIText } from "@/components/ui/text";
 import { ATTENDANCE_TYPE_OPTIONS } from "@/constants";
 import {
@@ -13,7 +13,7 @@ import { formatDateTime } from "@/lib/utils";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import { RefObject, useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 import { AttendanceOverrideSelectType } from "type";
 
 const AttendanceOverrideBottomsheet = ({
@@ -32,8 +32,6 @@ const AttendanceOverrideBottomsheet = ({
 
   const db = useDb();
 
-  const sheetStyles = useSheetStyles();
-
   const modalOnChange = () => {
     if (!isModalOpen) {
       setIsModalOpen(true);
@@ -48,14 +46,14 @@ const AttendanceOverrideBottomsheet = ({
       setOverride(row ?? null);
       setSelectedType(row?.type);
     } catch {
-      toast.error("Failed to get attendance");
+      snackbar.error("Failed to get attendance");
     }
   };
 
   // handles save button press
   const handleSave = async () => {
     if (!selectedType) {
-      toast.error("Please select an attendance option");
+      snackbar.error("Please select an attendance option");
       return;
     }
 
@@ -65,10 +63,10 @@ const AttendanceOverrideBottomsheet = ({
         type: selectedType as "full" | "half" | "absent",
       });
 
-      toast.success("Attendance updated");
+      snackbar.success("Attendance updated");
       ref.current?.close();
     } catch {
-      toast.error("Failed to update attendance");
+      snackbar.error("Failed to update attendance");
     }
   };
 
@@ -77,10 +75,10 @@ const AttendanceOverrideBottomsheet = ({
     try {
       await deleteAttendanceOverrideByDate(db, date);
 
-      toast.success("Attendance reset to auto");
+      snackbar.success("Attendance reset to auto");
       ref.current?.close();
     } catch {
-      toast.error("Failed to reset attendance");
+      snackbar.error("Failed to reset attendance");
     }
   };
 
@@ -105,8 +103,8 @@ const AttendanceOverrideBottomsheet = ({
     >
       <BottomSheetView className="flex-col gap-5 px-5 pb-safe-offset-6 pt-2">
         <View className="gap-1">
-          <Text className="title-pushed text-[22px]">Update attendance</Text>
-          <Text className="caption">
+          <Text className="title-sheet">Update attendance</Text>
+          <Text className="note">
             {formatDateTime(date).shortDateWithYear}
           </Text>
         </View>
@@ -120,8 +118,8 @@ const AttendanceOverrideBottomsheet = ({
           onChange={setSelectedType}
         />
 
-        <View className="flex-col gap-2.5">
-          <Button onPress={handleSave} className="w-full">
+        <View className="flex-col gap-3.5">
+          <Button onPress={handleSave}>
             <UIText>Save</UIText>
           </Button>
 
@@ -129,7 +127,7 @@ const AttendanceOverrideBottomsheet = ({
             <Button
               onPress={handleResetToAuto}
               variant="secondary"
-              className="w-full"
+              className="mr-1"
             >
               <UIText>Reset to auto</UIText>
             </Button>

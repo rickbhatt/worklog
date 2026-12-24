@@ -1,6 +1,6 @@
 import FormInput from "@/components/form-input";
 import { Button } from "@/components/ui/button";
-import { useSheetBottomPadding, useSheetStyles } from "@/components/ui/sheet";
+import { sheetStyles, useSheetBottomPadding } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { createTargetInfo } from "@/db/mutations/fileworklog.mutations";
 import { useDb } from "@/hooks/useDb";
@@ -8,7 +8,7 @@ import { validateForm } from "@/lib/utils";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import React, { RefObject, useState } from "react";
 import { Text as RNText, View } from "react-native";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 import { TargetInfoCreateType } from "type";
 
 const TargetAndHourForm = ({
@@ -22,8 +22,6 @@ const TargetAndHourForm = ({
   });
 
   const db = useDb();
-
-  const sheetStyles = useSheetStyles();
 
   const bottomPadding = useSheetBottomPadding();
 
@@ -43,7 +41,7 @@ const TargetAndHourForm = ({
     const missingField = validateForm(formData, requiredFields);
 
     if (missingField) {
-      toast.error(missingField.message);
+      snackbar.error(missingField.message);
       return;
     }
 
@@ -54,11 +52,11 @@ const TargetAndHourForm = ({
 
     try {
       await createTargetInfo(db, payload);
-      toast.success("Target and hour created successfully");
+      snackbar.success("Target and hour created successfully");
       ref?.current?.close();
     } catch (error) {
       console.error("Failed to create target and hour", error);
-      toast.error("Failed to create target and hour");
+      snackbar.error("Failed to create target and hour");
     }
   };
 
@@ -74,8 +72,8 @@ const TargetAndHourForm = ({
         style={{ paddingBottom: bottomPadding }}
       >
         <View className="gap-1">
-          <RNText className="title-pushed text-[22px]">New target</RNText>
-          <RNText className="caption">
+          <RNText className="title-sheet">New target</RNText>
+          <RNText className="note">
             Applies from today and replaces the active target.
           </RNText>
         </View>
@@ -90,7 +88,6 @@ const TargetAndHourForm = ({
             inputMode="numeric"
             autoFocus
             value={formData.targetLepPages}
-            numeric
             rowMode
           />
           <FormInput
@@ -101,7 +98,6 @@ const TargetAndHourForm = ({
             placeholder="9"
             inputMode="numeric"
             value={formData.pagesPerHour}
-            numeric
             rowMode
           />
         </View>

@@ -1,13 +1,14 @@
 import FormInput from "@/components/form-input";
 import ScreenHeader from "@/components/screen-header";
+import StatusLoader from "@/components/status-loader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconTile, ListGroup } from "@/components/ui/list-group";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useDb } from "@/hooks/useDb";
-import { useTheme } from "@/theme/theme-provider";
 import { useRouter } from "expo-router";
-import LottieView from "lottie-react-native";
+import { Table } from "lucide-react-native";
 
 import QrScanner from "@/components/qrscanner/qr-scanner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,12 +19,11 @@ import {
   validateHeaders,
 } from "@/lib/utils";
 import { getAccessToken } from "@/services/googleAuthService";
-import dataTable from "@assets/images/data-table.json";
 import React, { useState } from "react";
 import { ScrollView } from "@/components/ui/gesture-scroll";
 import { Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 
 // Required sheet columns, in order, with the existing hint text.
 const REQUIRED_COLUMNS = [
@@ -49,7 +49,6 @@ const ImportData = () => {
   const [gsheetUrl, setGsheetUrl] = useState<string | null>(null);
   const [sheetName, setSheetName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
 
   const handleOnChangeText = (fieldName: string, rawValue: string | number) => {
@@ -66,7 +65,7 @@ const ImportData = () => {
 
   const handleSubmit = async () => {
     if (!gsheetUrl || !sheetName) {
-      toast.info("Both sheet url and sheet name are required");
+      snackbar.info("Both sheet url and sheet name are required");
       return;
     }
     setIsLoading(true);
@@ -74,7 +73,7 @@ const ImportData = () => {
     const accessToken = await getAccessToken();
 
     if (!accessToken) {
-      toast.error("Could not fetch access token");
+      snackbar.error("Could not fetch access token");
       return;
     }
 
@@ -151,9 +150,9 @@ const ImportData = () => {
         ? ` Skipped ${skipped} duplicate ${skipped === 1 ? "log" : "logs"}.`
         : "";
       if (inserted === 0) {
-        toast.info(`Nothing new to import.${skippedNote}`);
+        snackbar.info(`Nothing new to import.${skippedNote}`);
       } else {
-        toast.success(
+        snackbar.success(
           `Imported ${inserted} ${inserted === 1 ? "log" : "logs"}.${skippedNote}`,
         );
       }
@@ -162,7 +161,7 @@ const ImportData = () => {
         error instanceof Error
           ? error.message
           : "Failed to load data from Google sheet.";
-      toast.error(message);
+      snackbar.error(message);
     } finally {
       setIsLoading(false);
       setGsheetUrl(null);
@@ -201,86 +200,51 @@ const ImportData = () => {
               </Card>
 
               {/* instructions */}
-              <View className="gap-3">
+              <View className="gap-2.5">
                 <RNText accessibilityRole="header" className="section-title px-1">
                   Before you import
                 </RNText>
-                <RNText className="caption px-1 leading-5">
+                <RNText className="note px-1">
                   Sign in with the Google account that has access to the sheet,
                   and check the sheet name is correct. The sheet must contain
                   these columns, in this order:
                 </RNText>
-                <Card className="overflow-hidden rounded-[18px]">
+                <ListGroup className="mt-2.5">
                   {REQUIRED_COLUMNS.map((column, index) => (
                     <View
                       key={column.name}
-                      className={
-                        index > 0
-                          ? "flex-row items-start gap-3 border-t border-line px-4 py-3"
-                          : "flex-row items-start gap-3 px-4 py-3"
-                      }
+                      className="flex-row items-start gap-3 px-3.5 py-[11px]"
                     >
-                      <View className="h-6 w-6 items-center justify-center rounded-lg bg-accent-soft">
-                        <RNText className="font-manrope-bold text-xs tabular-nums text-accent">
+                      <View className="h-7 w-7 items-center justify-center rounded-[9px] border-[1.5px] border-ink bg-accent-soft">
+                        <RNText className="font-manrope-extrabold text-[13px] tabular-nums text-foreground">
                           {index + 1}
                         </RNText>
                       </View>
-                      <View className="min-w-0 flex-1 gap-0.5">
-                        <RNText className="font-inter-semibold text-sm text-foreground">
+                      <View className="min-w-0 flex-1 gap-px">
+                        <RNText className="font-manrope-bold text-[15px] text-foreground">
                           {column.name}
                         </RNText>
-                        <RNText className="caption">{column.hint}</RNText>
+                        <RNText className="caption leading-[18px]">{column.hint}</RNText>
                       </View>
                     </View>
                   ))}
-                </Card>
+                </ListGroup>
               </View>
             </ScrollView>
           ) : (
-            <View className="flex-1 flex-col items-center justify-center gap-2">
-              <LottieView
-                autoPlay
-                loop
-                source={dataTable}
-                style={{ width: 150, height: 150 }}
-                colorFilters={[
-                  {
-                    keypath: "Layer 5 Outlines.Group 1.Stroke 1",
-                    color: colors.accent,
-                  },
-                  {
-                    keypath: "Layer 11 Outlines.Group 1.Stroke 1",
-                    color: colors.accent,
-                  },
-                  {
-                    keypath: "Layer 9 Outlines.Group 1.Stroke 1",
-                    color: colors.accent,
-                  },
-                  {
-                    keypath: "Layer 6 Outlines.Group 1.Stroke 1",
-                    color: colors.accent,
-                  },
-                  {
-                    keypath: "Layer 12 Outlines.Group 1.Stroke 1",
-                    color: colors.accent,
-                  },
-                  {
-                    keypath: "Layer 10 Outlines.Group 1.Stroke 1",
-                    color: colors.accent,
-                  },
-                ]}
-              />
-              <RNText className="body">Importing data…</RNText>
+            <View className="flex-1 items-center justify-center gap-5 px-[60px] pb-24">
+              <IconTile icon={Table} tone="warning" size="lg" />
+              <StatusLoader message="Importing data…" />
             </View>
           )}
         </>
       ) : (
-        <View className="gap-4 px-5 pt-2">
+        <View className="gap-5 px-5 pt-2">
           <RNText className="body text-muted">
             Please sign in with your Google account to import data from Google
             Sheets.
           </RNText>
-          <Button onPress={() => router.push("/settings/manage-google-account")}>
+          <Button afterPress={() => router.push("/settings/manage-google-account")}>
             <Text>Manage Google account</Text>
           </Button>
         </View>

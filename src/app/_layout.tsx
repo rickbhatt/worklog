@@ -1,14 +1,12 @@
 import { DB_NAME } from "@/constants";
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-} from "@expo-google-fonts/inter";
-import {
+  Manrope_500Medium,
+  Manrope_600SemiBold,
   Manrope_700Bold,
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
-import { ThemeProvider, useTheme } from "@/theme/theme-provider";
+import { SnackbarHost } from "@/components/ui/snackbar";
+import { COLORS } from "@/theme/tokens";
 import { useFonts } from "expo-font";
 import { PressableProvider } from "@/components/ui/pressable";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -34,10 +32,9 @@ import { SQLiteDatabase, SQLiteProvider } from "expo-sqlite";
 import * as NavigationBar from "expo-navigation-bar";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { InteractionManager, Platform } from "react-native";
+import { InteractionManager, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { Toaster } from "sonner-native";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -58,17 +55,15 @@ const Layout = () => {
 
   useDrizzleStudioDev();
 
-  const { colors, isDark } = useTheme();
-
   const startupRanRef = useRef(false);
 
-  // Android 3-button navigation bar: dark buttons in light mode, light buttons
-  // in dark mode. ("light" here means a light bar with dark content.)
+  // Android 3-button navigation bar: dark buttons over the cream background.
+  // ("light" here means a light bar with dark content.)
   useEffect(() => {
     if (Platform.OS === "android") {
-      NavigationBar.setStyle(isDark ? "dark" : "light");
+      NavigationBar.setStyle("light");
     }
-  }, [isDark]);
+  }, []);
 
   /*
    * One-time startup tasks
@@ -136,13 +131,13 @@ const Layout = () => {
 
   return (
     <>
-      <StatusBar style={isDark ? "light" : "dark"} />
+      <StatusBar style="dark" />
 
       <Stack
         screenOptions={{
           headerShown: false,
           animation: "ios_from_right",
-          contentStyle: { backgroundColor: colors.bg },
+          contentStyle: { backgroundColor: COLORS.bg },
         }}
       >
         <Stack.Screen name="(tabs)" />
@@ -155,9 +150,8 @@ const Layout = () => {
 
 const RootLayout = () => {
   const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
     Manrope_700Bold,
     Manrope_800ExtraBold,
   });
@@ -183,26 +177,27 @@ const RootLayout = () => {
   return (
     <KeyboardProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <ThemeProvider>
-        <PressableProvider>
-          <BottomSheetModalProvider>
-            <SQLiteProvider
-              databaseName={DB_NAME}
-              options={{ enableChangeListener: true }}
-              onInit={handleInit}
-              onError={handleError}
-            >
-              <AuthProvider>
-                <Layout />
-              </AuthProvider>
-            </SQLiteProvider>
+        <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
+          <PressableProvider>
+            <BottomSheetModalProvider>
+              <SQLiteProvider
+                databaseName={DB_NAME}
+                options={{ enableChangeListener: true }}
+                onInit={handleInit}
+                onError={handleError}
+              >
+                <AuthProvider>
+                  <Layout />
+                </AuthProvider>
+              </SQLiteProvider>
 
-            <PortalHost />
+              <PortalHost />
+            </BottomSheetModalProvider>
 
-            <Toaster position="top-center" offset={70} richColors />
-          </BottomSheetModalProvider>
-        </PressableProvider>
-        </ThemeProvider>
+            {/* after the provider, so it shows above open sheets */}
+            <SnackbarHost />
+          </PressableProvider>
+        </View>
       </GestureHandlerRootView>
     </KeyboardProvider>
   );

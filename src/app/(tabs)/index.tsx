@@ -17,12 +17,12 @@ import {
 } from "@/db/queries/fileworklog.queries";
 import { getCtrLogs } from "@/db/queries/ctr.queries";
 import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
 import { useDebounce } from "@/hooks/useDebounce";
 import { buildSplitProgress, SplitProgress } from "@/lib/split-file";
 import { calcTargetPagePercent, formatDayLabel, getMonthRange } from "@/lib/utils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { FlatList } from "@/components/ui/gesture-scroll";
@@ -105,8 +105,8 @@ const ListHeader = ({
           <Icon
             as={Search}
             size={18}
-            strokeWidth={1.8}
-            className="text-muted"
+            strokeWidth={2.2}
+            className="text-foreground"
           />
         }
         accessibilityLabel="Search logs"
@@ -116,8 +116,9 @@ const ListHeader = ({
         maxLength={10}
         autoCapitalize="characters"
         returnKeyType="search"
-        containerClassName="h-[50px] rounded-2xl"
-        className="font-inter text-[15px]"
+        containerClassName="px-4"
+        radius={16}
+        className="font-manrope-semibold text-[15px]"
       />
     </View>
   );
@@ -153,7 +154,7 @@ const DayGroup = ({
               <Text className="number text-[17px]">
                 {section.totalLepPages}
               </Text>
-              <Text className="font-inter-medium text-xs leading-4 text-muted">
+              <Text className="font-manrope-semibold text-xs leading-4 text-muted">
                 pages
               </Text>
             </View>
@@ -161,14 +162,14 @@ const DayGroup = ({
           </View>
         )}
       </View>
-      <Card className="overflow-hidden rounded-[18px]">
+      <Card className="overflow-hidden">
         {section.data.map((item: FileLogsListItemType, index: number) => (
-          <View key={item.id} className={index > 0 ? "border-t border-line" : ""}>
+          <View key={item.id} className={index > 0 ? "border-t-[1.5px] border-line" : ""}>
             <LogCard item={item} progress={splitProgress.get(item.id)} />
           </View>
         ))}
         {section.ctr && (
-          <View className={section.data.length > 0 ? "border-t border-line" : ""}>
+          <View className={section.data.length > 0 ? "border-t-[1.5px] border-line" : ""}>
             <CtrCard ctr={section.ctr} />
           </View>
         )}
@@ -202,7 +203,7 @@ const History = () => {
 
   const router = useRouter();
 
-  const { data: logs } = useLiveQuery(
+  const { data: logs, isLoading: logsLoading } = useLiveData(
     getFileLogs({
       db,
       filters: { journalId, articleId, startDate, endDate },
@@ -211,19 +212,19 @@ const History = () => {
     [journalId, articleId, startDate, endDate], //deps: re-run live query when filters change
   );
 
-  const { data: ctrLogs } = useLiveQuery(
+  const { data: ctrLogs, isLoading: ctrLogsLoading } = useLiveData(
     getCtrLogs({ db, startDate, endDate }),
     [startDate, endDate],
   );
 
   // Every part, not just this month's, so progress is right across a month end.
-  const { data: splitParts } = useLiveQuery(getSplitFileParts({ db }), []);
+  const { data: splitParts } = useLiveData(getSplitFileParts({ db }), []);
   const splitProgress = useMemo(
     () => buildSplitProgress(splitParts ?? []),
     [splitParts],
   );
 
-  const { data: targetData } = useLiveQuery(getLatestTargetHour(db));
+  const { data: targetData } = useLiveData(getLatestTargetHour(db));
 
   const filterBottomSheetModalRef = useRef<BottomSheetModal>(null);
 
@@ -311,11 +312,15 @@ const History = () => {
             />
           }
           ListEmptyComponent={
-            logs ? (
-              <Text className="caption pt-10 text-center">
+            logsLoading || ctrLogsLoading ? (
+              <View className="pt-16">
+                <LoadingScreen />
+              </View>
+            ) : (
+              <Text className="pt-5 text-center font-manrope-bold text-[15px] text-muted">
                 No logs to show here yet
               </Text>
-            ) : null
+            )
           }
           contentContainerClassName="gap-5 px-5 pt-4"
           contentContainerStyle={{ paddingBottom: bottomClearance }}

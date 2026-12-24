@@ -1,69 +1,69 @@
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { DailyStatus, getDailyStatus } from "@/theme/tokens";
+import type { LucideIcon } from "lucide-react-native";
 import React from "react";
 import { Text, View } from "react-native";
 
-type Tone = "accent" | "raised" | DailyStatus;
+type Tone = "soft" | "surface" | DailyStatus;
 
-const TONES: Record<Tone, { bg: string; text: string }> = {
-  accent: { bg: "bg-accent-soft", text: "text-accent" },
-  raised: { bg: "bg-raised", text: "text-muted" },
-  success: { bg: "bg-success-soft", text: "text-success" },
-  warning: { bg: "bg-warning-soft", text: "text-warning" },
-  neutral: { bg: "bg-neutral-soft", text: "text-neutral" },
+const TONES: Record<Tone, string> = {
+  soft: "bg-accent-soft",
+  surface: "bg-surface",
+  success: "bg-success",
+  warning: "bg-warning",
+  neutral: "bg-neutral",
 };
 
-/** Small 8px-radius pill: soft tinted background with coloured text. */
+/** Small outlined pill with a bright or pale fill and ink text. */
 export const Pill = ({
-  tone = "accent",
+  tone = "soft",
   children,
   icon,
   className,
-  textClassName,
 }: {
   tone?: Tone;
   children: React.ReactNode;
-  icon?: React.ReactNode;
+  icon?: LucideIcon;
   className?: string;
-  textClassName?: string;
 }) => (
   <View
     className={cn(
-      "flex-row items-center gap-1 rounded-lg px-2 py-1",
-      TONES[tone].bg,
+      "flex-row items-center gap-[5px] rounded-[9px] border-[1.5px] border-ink px-2 py-0.5",
+      TONES[tone],
       className,
     )}
   >
-    {icon}
+    {icon && (
+      <Icon
+        as={icon}
+        size={13}
+        strokeWidth={2.8}
+        className="text-foreground"
+      />
+    )}
     <Text
       numberOfLines={1}
       textBreakStrategy="simple"
-      className={cn(
-        "font-inter-semibold text-xs tabular-nums",
-        TONES[tone].text,
-        textClassName,
-      )}
+      className="font-manrope-extrabold text-xs tabular-nums text-foreground"
     >
       {children}
     </Text>
   </View>
 );
 
-/** Small label tag: accent (file type in the log details sheet) or raised/muted (flags). */
-export const TypeTag = ({ label, accent }: { label: string; accent?: boolean }) => (
+/** Small tag: file type (SML / MNL, in its colour) or a white flag. */
+export const TypeTag = ({ label }: { label: string }) => (
   <View
     className={cn(
-      "self-start rounded-md px-[7px] py-0.5",
-      accent ? "bg-accent-soft" : "bg-raised",
+      "self-start rounded-[7px] border-[1.5px] border-ink px-[7px]",
+      label === "SML" ? "bg-sml" : label === "MNL" ? "bg-mnl" : "bg-surface",
     )}
   >
     <Text
       numberOfLines={1}
       textBreakStrategy="simple"
-      className={cn(
-        "font-inter-semibold text-[11px] tracking-[0.55px]",
-        accent ? "text-accent" : "text-muted",
-      )}
+      className="font-manrope-extrabold text-[11px] leading-4 tracking-[0.4px] tabular-nums text-foreground"
     >
       {label}
     </Text>
@@ -77,5 +77,3 @@ export const StatusPill = ({ percent }: { percent: number }) => {
     : `${percent.toFixed(2)}%`;
   return <Pill tone={getDailyStatus(percent)}>{label}</Pill>;
 };
-
-export { TONES as PILL_TONES };

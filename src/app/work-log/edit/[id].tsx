@@ -10,7 +10,7 @@ import { getFileLogById, getPartsOfLog } from "@/db/queries/fileworklog.queries"
 import { useDb } from "@/hooks/useDb";
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 import { FileLogsSelectType, FileWorklogFormData } from "type";
 
 const EditFileLog = () => {
@@ -49,13 +49,13 @@ const EditFileLog = () => {
 
       setFormData(initialData);
     } catch {
-      toast.error("Failed to get log");
+      snackbar.error("Failed to get log");
     }
   };
 
   const handleSubmit = async ({ isSplit, ...data }: FileWorklogFormData) => {
     if (formData.isCompensatedFile && !data.remarks) {
-      toast.error(
+      snackbar.error(
         "Please enter the date of work for compensated file in the remarks field",
       );
       return;
@@ -68,17 +68,17 @@ const EditFileLog = () => {
         data: { ...data, totalPages: isSplit ? (data.totalPages ?? 0) : null },
       });
 
-      toast.success(`Updated ${row?.journalId}-${row?.articleId} successfully`);
+      snackbar.success(`Updated ${row?.journalId}-${row?.articleId} successfully`);
     } catch (error) {
       if (
         error instanceof DuplicateFileLogError ||
         error instanceof SplitFileError
       ) {
-        toast.error(error.message);
+        snackbar.error(error.message);
         return;
       }
       console.error("Failed to submit file log", error);
-      toast.error("Failed to submit file log");
+      snackbar.error("Failed to submit file log");
     }
   };
 

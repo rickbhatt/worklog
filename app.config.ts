@@ -1,4 +1,5 @@
 import { ConfigContext, ExpoConfig } from "expo/config";
+import { COLORS } from "./src/theme/colors";
 
 const variant = process.env.APP_VARIANT;
 
@@ -27,11 +28,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: getAppName(),
   slug: "worklog",
-  version: "2.6.0",
+  version: "3.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "worklog",
-  userInterfaceStyle: "automatic",
+  userInterfaceStyle: "light",
   ios: {
     supportsTablet: true,
     bundleIdentifier: getUniqueIdentifier(),
@@ -48,8 +49,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     versionCode: 15,
   },
   // Turn off Android's grey contrast scrim behind the 3-button navigation
-  // bar; the bar is transparent over the app background and its button
-  // colour follows the theme (NavigationBar.setStyle in src/app/_layout.tsx).
+  // bar; the bar is transparent over the app background and its buttons
+  // are always dark (NavigationBar.setStyle in src/app/_layout.tsx).
   androidNavigationBar: {
     enforceContrast: false,
   },
@@ -66,11 +67,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         image: "./assets/images/splash-icon-dark.png",
         imageWidth: 200,
         resizeMode: "contain",
-        backgroundColor: "#ffffff",
-        dark: {
-          backgroundColor: "#000000",
-          image: "./assets/images/splash-icon-light.png",
-        },
+        backgroundColor: COLORS.bg,
       },
     ],
     [
@@ -82,7 +79,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     "expo-sqlite",
     "@react-native-community/datetimepicker",
-    // Themes the native date picker dialog for light and dark mode.
+    // Gives the native date picker dialog the app's colours.
     "./plugins/with-date-picker-theme",
     "expo-secure-store",
     "@react-native-google-signin/google-signin",

@@ -25,21 +25,19 @@ export const ToggleChip = ({
     accessibilityState={{ checked: selected }}
     accessibilityLabel={label}
     className={cn(
-      "h-11 flex-row items-center gap-1.5 rounded-full border px-4",
-      selected ? "border-accent bg-accent-soft" : "border-line bg-surface",
+      "h-11 flex-row items-center gap-1.5 rounded-full border-[1.5px] border-ink px-[15px]",
+      selected ? "bg-accent-soft" : "bg-surface",
     )}
   >
     {selected && (
-      <Icon as={Check} size={16} strokeWidth={2.4} className="text-accent" />
+      <Icon as={Check} size={16} strokeWidth={2.8} className="text-foreground" />
     )}
     <Text
       numberOfLines={1}
       textBreakStrategy="simple"
       className={cn(
-        "text-sm",
-        selected
-          ? "font-inter-semibold text-accent"
-          : "font-inter-medium text-foreground",
+        "text-sm text-foreground",
+        selected ? "font-manrope-extrabold" : "font-manrope-bold",
       )}
     >
       {label}

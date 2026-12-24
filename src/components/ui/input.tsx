@@ -1,5 +1,11 @@
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
+import {
+  FIELD_BORDER,
+  FIELD_BORDER_FOCUSED,
+  FocusRing,
+} from "@/components/ui/focus-ring";
+import { COLORS } from "@/theme/tokens";
+import { useState } from "react";
 import { Text, TextInput, View, type TextInputProps } from "react-native";
 
 type InputProps = TextInputProps &
@@ -10,16 +16,16 @@ type InputProps = TextInputProps &
     left?: React.ReactNode;
     /** Element rendered at the right edge inside the field (e.g. a QR button). */
     right?: React.ReactNode;
-    /** Large Manrope number style, for numeric fields. */
-    numeric?: boolean;
+    /** Corner radius, 14 unless set. */
+    radius?: number;
     containerClassName?: string;
     /** Swap the TextInput, e.g. BottomSheetTextInput inside a bottom sheet. */
     as?: React.ComponentType<TextInputProps>;
   };
 
 /**
- * Themed text field: 52px, surface background, 1px line border, 14px radius,
- * soft card shadow. Prefix/suffix/right slots sit inside the field.
+ * Text field: 52px, white, ink outline. While focused the outline is heavier
+ * with a yellow ring. Prefix/suffix/right slots sit inside the field.
  */
 function Input({
   className,
@@ -27,42 +33,56 @@ function Input({
   suffix,
   left,
   right,
-  numeric,
+  radius = 14,
   editable,
+  onFocus,
+  onBlur,
   style,
   as: InputComponent = TextInput,
   ...props
 }: InputProps) {
-  const { colors, shadows } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const border = focused ? FIELD_BORDER_FOCUSED : FIELD_BORDER;
 
   return (
     <View
       className={cn(
-        "h-[52px] flex-row items-center gap-2.5 rounded-[14px] border border-line bg-surface px-4",
-        right && "pr-1.5",
+        "h-[52px] flex-row items-center gap-2 border-ink bg-surface",
         editable === false && "opacity-60",
         containerClassName,
       )}
-      style={{ boxShadow: shadows.card }}
+      style={{
+        borderRadius: radius,
+        borderWidth: border,
+        // measured from the outer edge, so the text doesn't move on focus
+        paddingLeft: 15.5 - border,
+        paddingRight: (right ? 6.5 : 15.5) - border,
+      }}
     >
+      {focused && <FocusRing radius={radius} />}
       {left}
       <InputComponent
         className={cn(
-          "h-full min-w-0 flex-1 py-0 text-foreground",
-          numeric
-            ? "font-manrope-bold text-lg"
-            : "font-inter-medium text-base",
+          "h-full min-w-0 flex-1 px-0 py-0 font-manrope-bold text-base text-foreground",
           className,
         )}
-        placeholderTextColor={colors.muted}
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
+        placeholderTextColor={COLORS.placeholder}
+        selectionColor={COLORS.accent}
+        cursorColor={COLORS.ink}
         editable={editable}
         style={style}
         {...props}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
       />
       {suffix ? (
-        <Text className="font-inter text-[13px] text-muted">{suffix}</Text>
+        <Text className="caption">{suffix}</Text>
       ) : null}
       {right}
     </View>

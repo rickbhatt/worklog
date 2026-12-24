@@ -18,7 +18,6 @@ import {
   formatDateTime,
   getCurrentDate,
 } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
 import { Calendar } from "lucide-react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import type { TriggerRef } from "@rn-primitives/select";
@@ -55,8 +54,6 @@ interface FormInputProps<TExtraFields extends Record<string, unknown> = Record<n
   suffix?: string;
   /** Element at the right edge inside the field (e.g. a QR button). */
   right?: React.ReactNode;
-  /** Large Manrope number style. */
-  numeric?: boolean;
   /** Swap the TextInput, e.g. BottomSheetTextInput inside a bottom sheet. */
   as?: React.ComponentType<TextInputProps>;
 }
@@ -85,12 +82,10 @@ const FormInput = <TExtraFields extends Record<string, unknown> = Record<never, 
   icon,
   suffix,
   right,
-  numeric,
   as,
   onBlur,
   onFocus,
 }: FormInputProps<TExtraFields>) => {
-  const { shadows } = useTheme();
   const [isDatePicketOpen, setIsDatePickerOpen] = useState(false);
   const numericFields = ["articleId", "lepPages", "totalPages", "timeTaken"];
 
@@ -138,8 +133,8 @@ const FormInput = <TExtraFields extends Record<string, unknown> = Record<never, 
             <Text className="form-label">
               {label}
               {timePreview && value ? (
-                <Text className="font-inter text-muted">
-                  {"  ·  " + convertTimeTakenToHoursMins(Number(value))}
+                <Text className="font-manrope-semibold text-muted">
+                  {" · " + convertTimeTakenToHoursMins(Number(value))}
                 </Text>
               ) : null}
             </Text>
@@ -159,7 +154,6 @@ const FormInput = <TExtraFields extends Record<string, unknown> = Record<never, 
             onBlur={onBlur}
             suffix={suffix}
             right={right}
-            numeric={numeric}
             as={as}
             left={icon}
             containerClassName={className}
@@ -176,29 +170,28 @@ const FormInput = <TExtraFields extends Record<string, unknown> = Record<never, 
               accessibilityRole="button"
               accessibilityLabel={`${label ?? "Date"}, ${value ?? "not set"}`}
               className={cn(
-                "h-[52px] w-full flex-row items-center gap-2.5 rounded-[14px] border border-line bg-surface px-4",
+                "h-[52px] w-full flex-row items-center gap-2 rounded-[14px] border-[1.5px] border-ink bg-surface px-3.5",
                 className,
               )}
-              style={{ boxShadow: shadows.card }}
             >
               <Icon
                 as={Calendar}
                 size={18}
-                strokeWidth={1.8}
-                className="text-accent"
+                strokeWidth={2}
+                className="text-foreground"
               />
               <Text
                 numberOfLines={1}
                 className={cn(
-                  "flex-1 font-inter-medium text-base",
-                  value ? "text-foreground" : "text-muted",
+                  "flex-1 font-manrope-bold text-base",
+                  value ? "text-foreground" : "text-placeholder",
                 )}
               >
                 {value
                   ? formatDateTime(value.toString()).shortDateWithYear
                   : placeholder}
               </Text>
-              {value === getCurrentDate() && <Pill tone="accent">Today</Pill>}
+              {value === getCurrentDate() && <Pill>Today</Pill>}
             </PressableScale>
           </View>
 
@@ -238,7 +231,7 @@ const FormInput = <TExtraFields extends Record<string, unknown> = Record<never, 
                 native: () => onChange(name, value === 1 ? 0 : 1),
               })}
               htmlFor={name}
-              className="font-inter-medium text-[15px] text-foreground"
+              className="font-manrope-bold text-[15px] text-foreground"
             >
               {label}
             </Label>

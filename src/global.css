@@ -3,10 +3,9 @@
 @tailwind utilities;
 
 /*
- * Colours are CSS variables injected at runtime by ThemeProvider
- * (src/theme/theme-provider.tsx) from src/theme/tokens.ts. Don't hard-code
- * colours here or in components — use the token classes (bg-surface,
- * text-muted, border-line, …).
+ * Colours come from src/theme/colors.js through tailwind.config.js. Don't
+ * hard-code colours here or in components: use the token classes (bg-surface,
+ * text-muted, border-ink, ...).
  */
 
 @layer utilities {
@@ -24,40 +23,45 @@
     @apply px-5;
   }
 
-  /* Typography — Manrope for headings and big numbers, Inter for the rest */
+  /* Typography: Manrope everywhere */
   .title-tab {
-    @apply font-manrope-extrabold text-[32px] leading-[38px] tracking-[-0.64px] text-foreground;
+    @apply font-manrope-extrabold text-[32px] leading-[38px] tracking-[-0.8px] text-foreground;
   }
 
   .title-pushed {
-    @apply font-manrope-extrabold text-2xl tracking-[-0.48px] text-foreground;
+    @apply font-manrope-extrabold text-2xl tracking-[-0.5px] text-foreground;
+  }
+
+  .title-sheet {
+    @apply font-manrope-extrabold text-[22px] leading-7 tracking-[-0.4px] text-foreground;
   }
 
   .section-title {
-    @apply font-manrope-bold text-[17px] text-foreground;
+    @apply font-manrope-extrabold text-[17px] tracking-[-0.2px] text-foreground;
   }
 
   .form-group {
-    @apply flex-col gap-2;
+    @apply flex-col gap-[7px];
   }
 
   .form-label {
-    @apply font-inter-medium text-[13px] text-foreground;
+    @apply font-manrope-bold text-[13px] text-foreground;
   }
 
   .body {
-    @apply font-inter text-[15px] text-foreground;
+    @apply font-manrope-semibold text-[15px] leading-[23px] text-foreground;
+  }
+
+  /* Longer explanations and notes */
+  .note {
+    @apply font-manrope-semibold text-sm leading-[21px] text-muted;
   }
 
   .caption {
-    @apply font-inter text-[13px] text-muted;
+    @apply font-manrope-semibold text-[13px] text-muted;
   }
 
   .number {
-    @apply font-manrope-bold text-foreground tabular-nums;
-  }
-
-  .card {
-    @apply bg-surface border border-line rounded-[20px];
+    @apply font-manrope-extrabold text-foreground tabular-nums;
   }
 }

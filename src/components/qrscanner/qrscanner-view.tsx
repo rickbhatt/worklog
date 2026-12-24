@@ -1,10 +1,11 @@
 import { Icon } from "@/components/ui/icon";
-import { PressableScale } from "@/components/ui/pressable";
+import { HardPressable } from "@/components/ui/pressable";
 import { Portal } from "@rn-primitives/portal";
 import { CameraView } from "expo-camera";
 import { ChevronLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScannerFrame from "./scanner-frame";
 
 interface QrScannerViewProps {
@@ -14,6 +15,7 @@ interface QrScannerViewProps {
 }
 
 const QrScannerView = ({ visible, onClose, onScan }: QrScannerViewProps) => {
+  const { top } = useSafeAreaInsets();
   const [scanned, setScanned] = useState(false);
 
   useEffect(() => {
@@ -39,21 +41,22 @@ const QrScannerView = ({ visible, onClose, onScan }: QrScannerViewProps) => {
           onBarcodeScanned={scanned ? undefined : handleBarcodeScanned}
         />
         <ScannerFrame />
-        <View className="flex-row absolute top-14 px-5">
-          <PressableScale
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="Close scanner"
-            className="h-11 w-11 items-center justify-center rounded-[14px] border border-line bg-surface"
-          >
-            <Icon
-              as={ChevronLeft}
-              size={20}
-              strokeWidth={2}
-              className="text-foreground"
-            />
-          </PressableScale>
-        </View>
+        <HardPressable
+          level="bold"
+          radius={15}
+          containerClassName="absolute left-5"
+          containerStyle={{ top: top + 16 }}
+          className="h-12 w-12 items-center justify-center border-2 border-ink bg-surface"
+          onPress={onClose}
+          accessibilityLabel="Close scanner"
+        >
+          <Icon
+            as={ChevronLeft}
+            size={22}
+            strokeWidth={2.4}
+            className="text-foreground"
+          />
+        </HardPressable>
       </View>
     </Portal>
   );
