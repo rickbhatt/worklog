@@ -244,7 +244,7 @@ const ImportData = () => {
             Please sign in with your Google account to import data from Google
             Sheets.
           </RNText>
-          <Button onPress={() => router.push("/settings/manage-google-account")}>
+          <Button afterPress={() => router.push("/settings/manage-google-account")}>
             <Text>Manage Google account</Text>
           </Button>
         </View>

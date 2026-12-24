@@ -3,6 +3,7 @@ import { TAB_BAR_HEIGHT, useTabBarBottom } from "@/components/tab-bar";
 import { Icon } from "@/components/ui/icon";
 import {
   hideSnackbar,
+  type SnackbarData,
   type SnackbarType,
   useSnackbar,
 } from "@/lib/snackbar";
@@ -14,13 +15,20 @@ import {
   Info,
   type LucideIcon,
 } from "lucide-react-native";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const DURATION_MS = 5000;
+const FADE_MS = 180;
+/** How far it slides while fading in and out. */
+const SLIDE = 25;
 const GAP = 12;
 
 const TYPES: Record<
@@ -55,35 +63,65 @@ const useBottomOffset = () => {
   return bottom + 16;
 };
 
-/** Shows the current snackbar for 5 seconds or until tapped. Mount once. */
+/**
+ * Shows the current snackbar for 5 seconds or until tapped. Mount once.
+ *
+ * It stays mounted while it fades out and a timer then removes it. Reanimated's
+ * `exiting` could leave a dead copy on screen when a screen or the keyboard
+ * moved at the same moment.
+ */
 export const SnackbarHost = () => {
   const current = useSnackbar();
-  const offset = useBottomOffset();
+  const [shown, setShown] = useState(current);
+
+  if (current && current !== shown) setShown(current);
 
   useEffect(() => {
-    if (!current) return;
+    if (!current) {
+      const timer = setTimeout(() => setShown(null), FADE_MS);
+      return () => clearTimeout(timer);
+    }
     const timer = setTimeout(() => hideSnackbar(current.id), DURATION_MS);
     return () => clearTimeout(timer);
   }, [current]);
 
-  if (!current) return null;
+  if (!shown) return null;
 
-  const { icon, badge, fill } = TYPES[current.type];
+  return <Snackbar key={shown.id} data={shown} leaving={!current} />;
+};
+
+const Snackbar = ({
+  data,
+  leaving,
+}: {
+  data: SnackbarData;
+  leaving: boolean;
+}) => {
+  const offset = useBottomOffset();
+  const visible = useSharedValue(0);
+
+  useEffect(() => {
+    visible.set(withTiming(leaving ? 0 : 1, { duration: FADE_MS }));
+  }, [leaving, visible]);
+
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: visible.get(),
+    transform: [{ translateY: (1 - visible.get()) * SLIDE }],
+  }));
+
+  const { icon, badge, fill } = TYPES[data.type];
 
   return (
     <Animated.View
-      key={current.id}
-      entering={FadeInDown.duration(180)}
-      exiting={FadeOutDown.duration(180)}
-      pointerEvents="box-none"
+      pointerEvents={leaving ? "none" : "box-none"}
       className="absolute left-3 right-3"
-      style={{ bottom: offset }}
+      style={[{ bottom: offset }, fadeStyle]}
     >
       <Pressable
-        onPress={() => hideSnackbar(current.id)}
+        onPress={() => hideSnackbar(data.id)}
         accessibilityRole="alert"
         accessibilityLiveRegion={
-          current.type === "error" ? "assertive" : "polite"
+          data.type === "error" ? "assertive" : "polite"
         }
         className={cn(
           "min-h-16 flex-row items-center gap-3 rounded-2xl border-[1.5px] border-ink p-3",
@@ -99,7 +137,7 @@ export const SnackbarHost = () => {
           <Icon as={icon} size={18} strokeWidth={2.4} className="text-white" />
         </View>
         <Text className="min-w-0 flex-1 font-manrope-extrabold text-[15px] leading-5 text-foreground">
-          {current.message}
+          {data.message}
         </Text>
       </Pressable>
     </Animated.View>

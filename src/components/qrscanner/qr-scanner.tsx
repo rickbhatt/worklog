@@ -77,8 +77,8 @@ const QrScanner = ({
           <PressableScale
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              handlePress();
             }}
+            afterPress={handlePress}
             accessibilityRole="button"
             accessibilityLabel="Scan QR code"
             className="h-10 w-11 items-center justify-center rounded-[11px] border-[1.5px] border-ink bg-accent-soft"

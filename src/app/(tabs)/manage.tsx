@@ -47,7 +47,7 @@ const Manage = () => {
             <HeaderButton
               icon={Settings}
               label="Settings"
-              onPress={() => router.push("/settings")}
+              afterPress={() => router.push("/settings")}
             />
           }
         />

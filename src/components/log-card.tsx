@@ -97,7 +97,7 @@ const LogCard = ({
             left
           </Text>
           <PressableScale
-            onPress={() =>
+            afterPress={() =>
               router.push({
                 pathname: "/work-log/create",
                 params: { continueFrom: item.id },

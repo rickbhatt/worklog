@@ -13,6 +13,7 @@ export const IconButton = ({
   tone = "plain",
   size = "icon",
   onPress,
+  afterPress,
 }: {
   icon: LucideIcon;
   /** Read by screen readers; the button has no visible text. */
@@ -20,12 +21,15 @@ export const IconButton = ({
   tone?: "plain" | "primary" | "delete";
   /** `iconField` is as high as the text field next to it. */
   size?: "icon" | "iconField";
-  onPress: () => void;
+  onPress?: () => void;
+  /** Use this one to open a screen (see `PressableScale`). */
+  afterPress?: () => void;
 }) => (
   <Button
     variant={tone === "primary" ? "primary" : "tertiary"}
     size={size}
     onPress={onPress}
+    afterPress={afterPress}
     accessibilityLabel={label}
   >
     <Icon

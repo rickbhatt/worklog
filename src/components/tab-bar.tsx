@@ -120,8 +120,8 @@ const TabBar = ({
         className="h-[68px] w-[68px] items-center justify-center border-[2.5px] border-ink bg-accent"
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          onCreate();
         }}
+        afterPress={onCreate}
         accessibilityLabel="New log"
       >
         <Icon

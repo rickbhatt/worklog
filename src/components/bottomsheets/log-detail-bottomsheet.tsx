@@ -130,7 +130,7 @@ const LogDetailBottomsheet = ({
                 icon={Pencil}
                 tone="primary"
                 label="Edit log"
-                onPress={handleEditPress}
+                afterPress={handleEditPress}
               />
             </View>
           </View>

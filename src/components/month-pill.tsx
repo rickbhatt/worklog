@@ -6,6 +6,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { MONTHS } from "@/constants";
+import * as Haptics from "expo-haptics";
 import { Calendar } from "lucide-react-native";
 import React from "react";
 import { Platform, Text } from "react-native";
@@ -43,9 +44,16 @@ const MonthPill = ({
   return (
     <Select
       value={selected ? { value: selected.value, label: selected.label } : undefined}
-      onValueChange={(option) => option?.value && onChange(option.value)}
+      onValueChange={(option) => {
+        if (!option?.value) return;
+        Haptics.selectionAsync();
+        onChange(option.value);
+      }}
     >
       <SelectTrigger
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        }}
         accessibilityLabel={`Choose month, ${selected?.label ?? ""} ${year} selected`}
         className="h-11 gap-2 px-3.5"
       >

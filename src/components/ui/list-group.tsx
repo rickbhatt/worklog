@@ -90,7 +90,7 @@ export const RowChevron = () => (
   />
 );
 
-/** Row with icon tile, title, subtitle and chevron. */
+/** Row with icon tile, title, subtitle and chevron. Pressing it opens a screen. */
 export const ListRow = ({
   icon,
   tone,
@@ -107,8 +107,8 @@ export const ListRow = ({
   <PressableScale
     onPress={() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onPress?.();
     }}
+    afterPress={onPress}
     accessibilityRole="button"
     accessibilityLabel={title}
     className="min-h-[70px] flex-row items-center gap-3 px-3.5 py-3"

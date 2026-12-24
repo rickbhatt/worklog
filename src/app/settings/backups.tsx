@@ -171,7 +171,7 @@ const Backups = () => {
             </RNText>
             <Button
               className="self-stretch"
-              onPress={() => router.push("/settings/manage-google-account")}
+              afterPress={() => router.push("/settings/manage-google-account")}
             >
               <Text>Manage Google account</Text>
             </Button>

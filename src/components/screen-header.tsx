@@ -13,16 +13,20 @@ export const HeaderButton = ({
   icon,
   label,
   onPress,
+  afterPress,
 }: {
   icon: LucideIcon;
   label: string;
-  onPress: () => void;
+  onPress?: () => void;
+  /** Use this one to open a screen (see `PressableScale`). */
+  afterPress?: () => void;
 }) => (
   <PressableScale
     onPress={() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onPress();
+      onPress?.();
     }}
+    afterPress={afterPress}
     accessibilityRole="button"
     accessibilityLabel={label}
     className="h-11 w-11 items-center justify-center rounded-[14px] border-[1.5px] border-ink bg-surface"
