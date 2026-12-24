@@ -17,6 +17,7 @@ const AlertDialogBox = ({
   description = "This action cannot be undone.",
   cancelText = "Cancel",
   actionText = "Continue",
+  destructive = false,
   onAction,
 }: AlertDialogBoxProps) => {
   const handleAction = () => {
@@ -26,22 +27,27 @@ const AlertDialogBox = ({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
-        <AlertDialogHeader className="gap-1.5">
+        <AlertDialogHeader className="gap-[9px]">
           <AlertDialogTitle className="text-left">{title}</AlertDialogTitle>
           <AlertDialogDescription className="text-left">
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="flex-row gap-2.5">
+        <AlertDialogFooter className="flex-row gap-3.5 pr-[3px]">
           <Button
-            variant="secondary"
-            size="sm"
-            className="h-12 flex-1"
+            variant="tertiary"
+            size="dialog"
+            className="flex-1 basis-0"
             onPress={() => onOpenChange(false)}
           >
             <Text>{cancelText}</Text>
           </Button>
-          <Button size="sm" className="h-12 flex-1" onPress={handleAction}>
+          <Button
+            variant={destructive ? "destructive" : "primary"}
+            size="dialog"
+            className="flex-1 basis-0"
+            onPress={handleAction}
+          >
             <Text>{actionText}</Text>
           </Button>
         </AlertDialogFooter>

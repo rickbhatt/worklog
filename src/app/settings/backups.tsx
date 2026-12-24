@@ -1,10 +1,10 @@
-import HorzLoader from "@/components/horz-loader";
 import ScreenHeader from "@/components/screen-header";
+import StatusLoader from "@/components/status-loader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollView } from "@/components/ui/gesture-scroll";
 import { Icon } from "@/components/ui/icon";
-import { IconTile } from "@/components/ui/list-group";
+import { DetailRow, IconTile, ListGroup } from "@/components/ui/list-group";
 import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
@@ -24,33 +24,6 @@ import { Check, CloudUpload } from "lucide-react-native";
 import { useState } from "react";
 import { Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-const DetailRow = ({
-  label,
-  value,
-  first,
-}: {
-  label: string;
-  value: string;
-  first?: boolean;
-}) => (
-  <View
-    className={
-      first
-        ? "flex-row items-center justify-between gap-4 px-[18px] py-4"
-        : "flex-row items-center justify-between gap-4 border-t border-line px-[18px] py-4"
-    }
-  >
-    <RNText className="font-inter text-sm text-muted">{label}</RNText>
-    <RNText
-      numberOfLines={1}
-      ellipsizeMode="middle"
-      className="flex-shrink font-inter-semibold text-sm tabular-nums text-foreground"
-    >
-      {value}
-    </RNText>
-  </View>
-);
 
 const Backups = () => {
   const { isSignedIn, signOut } = useAuth();
@@ -96,41 +69,20 @@ const Backups = () => {
         {isSignedIn ? (
           <>
             {/* status */}
-            <Card className="items-center gap-3.5 rounded-[24px] px-5 py-6">
-              <IconTile
-                icon={CloudUpload}
-                tone="accent"
-                size={72}
-                iconSize={34}
-                className="rounded-[24px]"
-              />
-              <View className="items-center gap-1">
+            <Card raised className="items-center gap-3.5 rounded-[20px] px-5 py-6">
+              <IconTile icon={CloudUpload} tone="success" size="lg" />
+              <View className="items-center gap-1.5">
                 {hasBackup ? (
-                  <Pill
-                    tone="success"
-                    className="self-center px-2.5"
-                    icon={
-                      <Icon
-                        as={Check}
-                        size={14}
-                        strokeWidth={2.4}
-                        className="text-success"
-                      />
-                    }
-                  >
-                    Backed up
-                  </Pill>
+                  <Pill icon={Check}>Backed up</Pill>
                 ) : (
-                  <Pill tone="neutral" className="self-center px-2.5">
-                    Not backed up yet
-                  </Pill>
+                  <Pill tone="neutral">Not backed up yet</Pill>
                 )}
-                <RNText className="mt-2 text-center font-manrope-extrabold text-[22px] text-foreground">
+                <RNText className="mt-1 text-center font-manrope-extrabold text-[23px] leading-[30px] tracking-[-0.4px] text-foreground">
                   {hasBackup
                     ? backupDateTimeDisplay(backupStateInfo[0]?.lastBackupAt!)
                     : "No backups yet"}
                 </RNText>
-                <RNText className="text-center font-inter text-sm text-muted">
+                <RNText className="note text-center">
                   {hasBackup
                     ? "Last backup to Google Drive"
                     : "Back up now to keep your logs safe"}
@@ -139,9 +91,8 @@ const Backups = () => {
             </Card>
 
             {/* details */}
-            <Card className="overflow-hidden">
+            <ListGroup>
               <DetailRow
-                first
                 label="Backup size"
                 value={
                   hasBackup
@@ -153,25 +104,22 @@ const Backups = () => {
                 label="Google account"
                 value={cloudAccountInfo[0]?.accountEmail ?? "—"}
               />
-            </Card>
+            </ListGroup>
 
-            <RNText className="px-1 font-inter text-sm leading-[22px] text-muted">
+            <RNText className="note px-1">
               Your logs are saved to your Google Drive. Install Worklog on a
               new phone and sign in to restore them.
             </RNText>
 
             {isUploading ? (
-              <View className="gap-3 py-2">
-                <RNText className="caption text-center">Backing up…</RNText>
-                <HorzLoader loading={isUploading} duration={1000} />
-              </View>
+              <StatusLoader message="Backing up…" />
             ) : (
               <Button onPress={handleManualBackup} disabled={isUploading}>
                 <Icon
                   as={CloudUpload}
-                  size={20}
-                  strokeWidth={2}
-                  className="text-on-accent"
+                  size={19}
+                  strokeWidth={2.2}
+                  className="text-foreground"
                 />
                 <Text>Back up now</Text>
               </Button>
@@ -206,15 +154,9 @@ const Backups = () => {
             )}
           </>
         ) : (
-          <Card className="items-center gap-4 rounded-[24px] px-5 py-6">
-            <IconTile
-              icon={CloudUpload}
-              tone="accent"
-              size={72}
-              iconSize={34}
-              className="rounded-[24px]"
-            />
-            <RNText className="text-center font-inter text-sm leading-[22px] text-muted">
+          <Card raised className="items-center gap-3.5 rounded-[20px] px-5 py-6">
+            <IconTile icon={CloudUpload} tone="success" size="lg" />
+            <RNText className="note text-center">
               Backup your logs to Google Drive storage. Sign in with your
               Google account to enable backup and restore.
             </RNText>

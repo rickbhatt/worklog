@@ -17,9 +17,8 @@ const twMerge = extendTailwindMerge({
       "font-family": [
         {
           font: [
-            "inter",
-            "inter-medium",
-            "inter-semibold",
+            "manrope-medium",
+            "manrope-semibold",
             "manrope-bold",
             "manrope-extrabold",
           ],

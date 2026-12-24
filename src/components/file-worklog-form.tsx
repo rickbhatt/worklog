@@ -1,20 +1,18 @@
+import FormFooter from "@/components/form-footer";
 import FormInput from "@/components/form-input";
 import {
   JournalIdInput,
   JournalIdSuggestions,
   useJournalIdSuggestions,
 } from "@/components/journal-id-field";
-import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Text } from "@/components/ui/text";
 import { ToggleChip } from "@/components/ui/toggle-chip";
 import { pagesLeft, SML_PAGES } from "@/lib/split-file";
 import { getCurrentDate } from "@/lib/utils";
 import React from "react";
-import { Text as RNText, View } from "react-native";
+import { Text, View } from "react-native";
 import {
   KeyboardAwareScrollView,
-  KeyboardStickyView,
   useKeyboardState,
 } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -113,9 +111,9 @@ const FileWorklogForm = ({
   return (
     <View className="flex-1">
       <KeyboardAwareScrollView
-        bottomOffset={bottom + 88}
+        bottomOffset={bottom + 96}
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="flex-col gap-[22px] px-5 pt-3"
+        contentContainerClassName="flex-col gap-[17px] px-5 pt-[17px]"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingBottom: keyboard.isVisible ? 16 : 24,
@@ -152,7 +150,7 @@ const FileWorklogForm = ({
         )}
 
         <View className="form-group">
-          <RNText className="form-label">File type</RNText>
+          <Text className="form-label">File type</Text>
           <SegmentedControl
             options={FILE_TYPES}
             value={
@@ -173,7 +171,6 @@ const FileWorklogForm = ({
             name="lepPages"
             onChange={handleInputChange}
             suffix="pages"
-            numeric
             rowMode
           />
           <FormInput
@@ -187,13 +184,12 @@ const FileWorklogForm = ({
             placeholder="60"
             onChange={handleInputChange}
             suffix="min"
-            numeric
             rowMode
           />
         </View>
 
         {isSplit && (
-          <View className="gap-2">
+          <View className="form-group">
             <FormInput
               label="Total pages in file"
               value={value.totalPages}
@@ -204,16 +200,15 @@ const FileWorklogForm = ({
               name="totalPages"
               onChange={handleInputChange}
               suffix="pages"
-              numeric
             />
             {Number(value.totalPages) > 0 && (
-              <RNText className="caption">
+              <Text className="caption">
                 {left < 0
                   ? `${-left} more than the file's total`
                   : left === 0
                     ? "This finishes the file"
                     : `${left} left after this day`}
-              </RNText>
+              </Text>
             )}
           </View>
         )}
@@ -230,7 +225,7 @@ const FileWorklogForm = ({
         )}
 
         <View className="form-group">
-          <RNText className="form-label">Mark as</RNText>
+          <Text className="form-label">Mark as</Text>
           <View className="flex-row flex-wrap gap-2">
             {markAs.map((chip) => (
               <ToggleChip
@@ -238,7 +233,7 @@ const FileWorklogForm = ({
                 label={chip.label}
                 selected={chip.value === 1}
                 onToggle={() => toggle(chip.field, chip.value)}
-              />
+            />
             ))}
           </View>
         </View>
@@ -261,16 +256,7 @@ const FileWorklogForm = ({
           onChange={handleInputChange}
         />
       </KeyboardAwareScrollView>
-      <KeyboardStickyView
-        className="bg-background px-5 pt-4"
-        style={{
-          paddingBottom: keyboard.isVisible ? 12 : Math.max(bottom, 16),
-        }}
-      >
-        <Button className="w-full" onPress={() => onSubmit(value)}>
-          <Text>{submitLabel}</Text>
-        </Button>
-      </KeyboardStickyView>
+      <FormFooter label={submitLabel} onPress={() => onSubmit(value)} />
     </View>
   );
 };

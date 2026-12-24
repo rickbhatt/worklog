@@ -1,8 +1,7 @@
 import DateRangeField from "@/components/date-range-field";
 import FormInput from "@/components/form-input";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { useSheetStyles } from "@/components/ui/sheet";
+import { IconButton } from "@/components/ui/icon-button";
+import { sheetStyles } from "@/components/ui/sheet";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import { useRouter } from "expo-router";
 import { Check, Trash2 } from "lucide-react-native";
@@ -26,8 +25,6 @@ const FilterLogsBottomSheetModal = ({
   const { top } = useSafeAreaInsets();
 
   const router = useRouter();
-
-  const sheetStyles = useSheetStyles();
 
   const snapPoints = useMemo(() => ["50%", "80%"], []);
 
@@ -99,33 +96,20 @@ const FilterLogsBottomSheetModal = ({
     >
       <BottomSheetView className="flex-col gap-5 px-5 pt-2">
         <View className="flex-row items-center justify-between">
-          <Text className="title-pushed text-[22px]">Filters</Text>
-          <View className="flex-row gap-2">
-            <Button
+          <Text className="title-sheet">Filters</Text>
+          <View className="flex-row gap-2.5">
+            <IconButton
+              icon={Trash2}
+              tone="delete"
+              label="Clear filters"
               onPress={handleClearFilters}
-              variant="secondary"
-              size="icon"
-              accessibilityLabel="Clear filters"
-            >
-              <Icon
-                as={Trash2}
-                size={18}
-                strokeWidth={1.8}
-                className="text-accent"
-              />
-            </Button>
-            <Button
+            />
+            <IconButton
+              icon={Check}
+              tone="primary"
+              label="Apply filters"
               onPress={handleApplyFilters}
-              size="icon"
-              accessibilityLabel="Apply filters"
-            >
-              <Icon
-                as={Check}
-                size={18}
-                strokeWidth={2.2}
-                className="text-on-accent"
-              />
-            </Button>
+            />
           </View>
         </View>
 

@@ -1,9 +1,9 @@
 import DateRangeField from "@/components/date-range-field";
 import FormInput from "@/components/form-input";
-import HorzLoader from "@/components/horz-loader";
 import OpenExportSheetUrl from "@/components/open-exported-sheet-alert";
 import QrScanner from "@/components/qrscanner/qr-scanner";
 import ScreenHeader from "@/components/screen-header";
+import StatusLoader from "@/components/status-loader";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Screen } from "@/components/ui/screen";
@@ -30,7 +30,7 @@ import React, { useState } from "react";
 import { Text as RNText, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 
 const EXPORT_TYPES = [
   { label: "Existing sheet", value: "append" },
@@ -97,7 +97,7 @@ const ExportData = () => {
         endDate: dateRange.end,
       }).all();
       if (logs.length < 1 && ctrLogs.length < 1) {
-        toast.error(
+        snackbar.error(
           `No logs found for the selected date range. Please select a different month.`,
         );
         return;
@@ -111,23 +111,23 @@ const ExportData = () => {
 
       return formattedLogs;
     } catch {
-      toast.error("Failed to load logs. Please try again.");
+      snackbar.error("Failed to load logs. Please try again.");
     }
   };
 
   // appeds data to an existing sheet in a google spreadsheet.
   const appendToExistingSheet = async () => {
     if (dateRange.start === undefined) {
-      toast.error("From date is required");
+      snackbar.error("From date is required");
       return;
     }
     if (!gsheetUrl) {
-      toast.error("Gsheet url is required");
+      snackbar.error("Gsheet url is required");
       return;
     }
 
     if (!sheetName) {
-      toast.error("Sheet name is required");
+      snackbar.error("Sheet name is required");
       return;
     }
 
@@ -140,7 +140,7 @@ const ExportData = () => {
 
       const accessToken = await getAccessToken();
       if (!accessToken) {
-        toast.error("Could not fetch access token");
+        snackbar.error("Could not fetch access token");
         return;
       }
 
@@ -180,7 +180,7 @@ const ExportData = () => {
       );
     } catch (error: any) {
       console.error(error);
-      toast.error(error.message || "Export failed. Please try again.");
+      snackbar.error(error.message || "Export failed. Please try again.");
     } finally {
       setIsExporting(false);
     }
@@ -224,7 +224,7 @@ const ExportData = () => {
 
       setExportedSheetUrl(sheet.spreadsheetUrl);
     } catch {
-      toast.error("Export failed. Please try again.");
+      snackbar.error("Export failed. Please try again.");
     } finally {
       setIsExporting(false);
     }
@@ -292,14 +292,14 @@ const ExportData = () => {
             )}
 
             {/* info */}
-            <View className="flex-row gap-3 rounded-2xl bg-raised p-4">
+            <View className="flex-row gap-2.5 rounded-2xl border-[1.5px] border-ink bg-accent-soft p-3.5">
               <Icon
                 as={Info}
-                size={18}
-                strokeWidth={1.8}
-                className="mt-0.5 text-accent"
+                size={19}
+                strokeWidth={2.1}
+                className="mt-px text-foreground"
               />
-              <RNText className="flex-1 font-inter text-[13px] leading-5 text-muted">
+              <RNText className="note flex-1">
                 {exportType === "append"
                   ? "Logs in this date range are added as new rows at the end of the sheet. Make sure the account you signed in with can edit it."
                   : "A new Google Sheet is created in your Drive with a header row and the logs in this date range."}
@@ -308,12 +308,7 @@ const ExportData = () => {
 
             {/* export button */}
             {isExporting ? (
-              <View className="gap-3 py-2">
-                <RNText className="caption text-center">
-                  Exporting to Google Sheets…
-                </RNText>
-                <HorzLoader loading={isExporting} duration={1000} />
-              </View>
+              <StatusLoader message="Exporting to Google Sheets…" />
             ) : (
               <Button
                 onPress={
@@ -327,7 +322,7 @@ const ExportData = () => {
             )}
           </>
         ) : (
-          <View className="gap-4">
+          <View className="gap-5">
             <RNText className="body text-muted">
               Please sign in with your Google account to export data to Google
               Sheets.

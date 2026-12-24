@@ -21,7 +21,7 @@ import { formatDateTime, validateForm } from "@/lib/utils";
 import { useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 import {
   FileLogsCreateInput,
   FileLogsSelectType,
@@ -72,7 +72,7 @@ const CreateWorkLog = () => {
       try {
         const log = await getFileLogById(db, logId);
         if (!log) {
-          toast.error("The earlier log no longer exists");
+          snackbar.error("The earlier log no longer exists");
           return;
         }
         const splitParts = await getPartsOfLog(db, log);
@@ -103,7 +103,7 @@ const CreateWorkLog = () => {
         }));
       } catch (error) {
         console.error("Failed to load the earlier log", error);
-        toast.error("Failed to load the earlier log");
+        snackbar.error("Failed to load the earlier log");
       }
     },
     [db],
@@ -138,17 +138,17 @@ const CreateWorkLog = () => {
     const missingField = validateForm(formData, requiredFields);
 
     if (missingField) {
-      toast.error(missingField.message);
+      snackbar.error(missingField.message);
       return;
     }
 
     if (formData.isSplit && !Number(formData.totalPages)) {
-      toast.error("Please enter the file's total pages");
+      snackbar.error("Please enter the file's total pages");
       return;
     }
 
     if (formData.isCompensatedFile && !formData.remarks) {
-      toast.error(
+      snackbar.error(
         "Please enter the date of work for compensated file in the remarks field",
       );
       return;
@@ -178,7 +178,7 @@ const CreateWorkLog = () => {
       setFormData(EMPTY_FORM);
       setEarlierParts([]);
 
-      toast.success("Log saved successfully");
+      snackbar.success("Log saved successfully");
     } catch (error) {
       if (error instanceof ContinuationAvailableError) {
         setContinuable(error);
@@ -188,30 +188,30 @@ const CreateWorkLog = () => {
         error instanceof DuplicateFileLogError ||
         error instanceof SplitFileError
       ) {
-        toast.error(error.message);
+        snackbar.error(error.message);
         return;
       }
       console.error("Failed to submit file log", error);
-      toast.error("Failed to submit file log");
+      snackbar.error("Failed to submit file log");
     }
   };
   const handleCtrSubmit = async () => {
     if (!ctrWorkedAt) {
-      toast.error("Please select worked on date");
+      snackbar.error("Please select worked on date");
       return;
     }
 
     try {
       await createCtrLog(db, ctrWorkedAt);
       setCtrWorkedAt(undefined);
-      toast.success("CTR saved successfully");
+      snackbar.success("CTR saved successfully");
     } catch (error) {
       if (error instanceof DuplicateCtrLogError) {
-        toast.error(error.message);
+        snackbar.error(error.message);
         return;
       }
       console.error("Failed to submit CTR log", error);
-      toast.error("Failed to save CTR");
+      snackbar.error("Failed to save CTR");
     }
   };
 
@@ -219,7 +219,7 @@ const CreateWorkLog = () => {
     <Screen
       header={<ScreenHeader title="New log" backButtonVisible />}
     >
-      <View className="px-5 pt-3">
+      <View className="px-5 pt-[5px]">
         <SegmentedControl options={LOG_KINDS} value={kind} onChange={setKind} />
       </View>
       {kind === "file" ? (

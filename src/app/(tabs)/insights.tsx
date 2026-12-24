@@ -6,7 +6,7 @@ import { TabTitle } from "@/components/screen-header";
 import { useTabBarClearance } from "@/components/tab-bar";
 import { Card, HeroCard } from "@/components/ui/card";
 import { ScrollView } from "@/components/ui/gesture-scroll";
-import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { MONTH_NAMES, MONTHS, WEEKDAY_LABELS } from "@/constants";
 import { getAttendanceOverridesForMonth } from "@/db/queries/attendance.queries";
@@ -27,7 +27,7 @@ import {
   cn,
   formatDateTime,
 } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
+import { COLORS, FONTS } from "@/theme/tokens";
 import { getDaysInMonth } from "date-fns";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { TrendingDown, TrendingUp } from "lucide-react-native";
@@ -36,7 +36,7 @@ import { Text, View } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
 
 const CHART_HEIGHT = 150;
-const CHART_SPACING = 6;
+const CHART_SPACING = 5;
 
 const LEGEND = [
   ["full", "Full day"],
@@ -44,10 +44,23 @@ const LEGEND = [
   ["absent", "Absent"],
 ] as const;
 
+/** Change against the month before, e.g. "9.47% vs Nov". */
+const GrowthPill = ({
+  tone,
+  growth,
+  previousMonth,
+}: {
+  tone: "surface" | "success" | "warning";
+  growth: ReturnType<typeof calcMomGrowthPercent>;
+  previousMonth: string;
+}) => (
+  <Pill tone={tone} icon={growth.isNegative ? TrendingDown : TrendingUp}>
+    {growth.percent} vs {previousMonth}
+  </Pill>
+);
+
 const Insights = () => {
   const db = useDb();
-
-  const { colors } = useTheme();
 
   const bottomClearance = useTabBarClearance();
 
@@ -107,16 +120,16 @@ const Insights = () => {
       return {
         value: monthlyTotals.get(month.value) ?? 0,
         label: month.label.slice(0, 3),
-        frontColor: isSelectedMonth ? colors.accent : colors.barInactive,
+        frontColor: isSelectedMonth ? COLORS.accent : COLORS.bar,
         labelTextStyle: {
-          color: isSelectedMonth ? colors.accent : colors.muted,
-          fontFamily: isSelectedMonth ? "Inter_600SemiBold" : "Inter_500Medium",
-          fontSize: 10,
+          color: isSelectedMonth ? COLORS.ink : COLORS.muted,
+          fontFamily: isSelectedMonth ? FONTS.extrabold : FONTS.semibold,
+          fontSize: 11,
           textAlign: "center" as const,
         },
       };
     });
-  }, [selectedMonth, monthlyTotalLepPages, colors]);
+  }, [selectedMonth, monthlyTotalLepPages]);
 
   const { data: attendanceDatesData } = useLiveQuery(
     getAttendanceDatesQuery({ db, month: selectedMonth!, targetLEP }),
@@ -240,34 +253,28 @@ const Insights = () => {
       {summary?.entryCount > 0 ? (
         <ScrollView
           className="flex-1"
-          contentContainerClassName="flex-col gap-4 px-5 pt-4"
+          contentContainerClassName="flex-col gap-[18px] px-5 pt-4"
           contentContainerStyle={{ paddingBottom: bottomClearance }}
           showsVerticalScrollIndicator={false}
         >
           <View className="pb-1">{header}</View>
 
           {/* LEP pages */}
-          <HeroCard className="gap-2.5">
+          <HeroCard className="gap-2 p-5">
             <View className="flex-row items-center justify-between">
-              <Text className="font-inter-medium text-sm text-white/85">
+              <Text className="font-manrope-bold text-sm text-foreground">
                 Total LEP pages
               </Text>
-              <View className="flex-row items-center gap-1 rounded-lg bg-white/20 px-2 py-1">
-                <Icon
-                  as={lepMomGrowth.isNegative ? TrendingDown : TrendingUp}
-                  size={14}
-                  strokeWidth={2.2}
-                  className="text-white"
-                />
-                <Text className="font-inter-semibold text-xs tabular-nums text-white">
-                  {lepMomGrowth.percent} vs {previousMonthShort}
-                </Text>
-              </View>
+              <GrowthPill
+                tone="surface"
+                growth={lepMomGrowth}
+                previousMonth={previousMonthShort}
+              />
             </View>
-            <Text className="font-manrope-extrabold text-[64px] leading-[68px] tracking-[-1.9px] tabular-nums text-white">
+            <Text className="font-manrope-extrabold text-[64px] leading-[68px] tracking-[-2.5px] tabular-nums text-foreground">
               {summary?.totalLepPages}
             </Text>
-            <Text className="font-inter text-[13px] text-white/85">
+            <Text className="font-manrope-bold text-[13px] text-foreground">
               {isCurrentMonth
                 ? `Month in progress · ${now.getDate()} of ${daysInSelectedMonth} days`
                 : `${MONTH_NAMES[selectedMonth!]} · ${daysInSelectedMonth} days`}
@@ -275,23 +282,27 @@ const Insights = () => {
           </HeroCard>
 
           {/* sml and manual */}
-          <View className="flex-row gap-3">
+          <View className="flex-row gap-3.5">
             {[
-              { label: "SML files", value: summary?.smlCount, dot: "bg-accent" },
+              { label: "SML files", value: summary?.smlCount, fill: "bg-sml" },
               {
                 label: "MNL files",
                 value: summary?.manualCount,
-                dot: "bg-success",
+                fill: "bg-mnl",
               },
             ].map((stat) => (
-              <Card key={stat.label} className="flex-1 basis-0 gap-2 p-[18px]">
-                <View className="flex-row items-center gap-2">
-                  <View className={cn("h-2 w-2 rounded-full", stat.dot)} />
-                  <Text className="font-inter-medium text-[13px] text-muted">
-                    {stat.label}
-                  </Text>
-                </View>
-                <Text className="font-manrope-extrabold text-[40px] leading-[44px] tabular-nums text-foreground">
+              <Card
+                key={stat.label}
+                raised
+                className={cn(
+                  "flex-1 basis-0 gap-1.5 rounded-2xl px-4 py-3.5",
+                  stat.fill,
+                )}
+              >
+                <Text className="font-manrope-bold text-[13px] text-foreground">
+                  {stat.label}
+                </Text>
+                <Text className="font-manrope-extrabold text-[40px] leading-[44px] tracking-[-1px] tabular-nums text-foreground">
                   {stat.value ?? 0}
                 </Text>
               </Card>
@@ -299,40 +310,27 @@ const Insights = () => {
           </View>
 
           {/* files */}
-          <View className="flex-row items-center justify-between rounded-2xl bg-raised px-[18px] py-3.5">
-            <Text className="font-inter-semibold text-sm text-foreground">
+          <Card className="min-h-[50px] flex-row items-center justify-between rounded-2xl px-4">
+            <Text className="font-manrope-extrabold text-sm text-foreground">
               {summary?.totalLogs} {summary?.totalLogs === 1 ? "file" : "files"}{" "}
               {isCurrentMonth
                 ? "this month"
                 : `in ${MONTH_NAMES[selectedMonth!]}`}
             </Text>
-            <View className="flex-row items-center gap-1">
-              <Icon
-                as={filesMomGrowth.isNegative ? TrendingDown : TrendingUp}
-                size={14}
-                strokeWidth={2.2}
-                className={
-                  filesMomGrowth.isNegative ? "text-warning" : "text-success"
-                }
-              />
-              <Text
-                className={cn(
-                  "font-inter-semibold text-[13px] tabular-nums",
-                  filesMomGrowth.isNegative ? "text-warning" : "text-success",
-                )}
-              >
-                {filesMomGrowth.percent} vs {previousMonthShort}
-              </Text>
-            </View>
-          </View>
+            <GrowthPill
+              tone={filesMomGrowth.isNegative ? "warning" : "success"}
+              growth={filesMomGrowth}
+              previousMonth={previousMonthShort}
+            />
+          </Card>
 
           {/* monthly trend */}
-          <Card className="gap-[18px] rounded-[24px] p-5">
+          <Card className="gap-4 p-[18px]">
             <View className="flex-row items-center justify-between">
               <Text accessibilityRole="header" className="section-title">
                 Monthly trend
               </Text>
-              <Text className="font-inter-semibold text-xs text-muted">
+              <Text className="font-manrope-bold text-xs text-muted">
                 LEP pages · {now.getFullYear()}
               </Text>
             </View>
@@ -360,7 +358,12 @@ const Insights = () => {
                   xAxisThickness={0}
                   backgroundColor="transparent"
                   noOfSections={3}
-                  barBorderRadius={6}
+                  barBorderWidth={1.5}
+                  barBorderColor={COLORS.ink}
+                  barBorderTopLeftRadius={7}
+                  barBorderTopRightRadius={7}
+                  barBorderBottomLeftRadius={3}
+                  barBorderBottomRightRadius={3}
                   labelWidth={chartBarWidth + CHART_SPACING}
                   xAxisTextNumberOfLines={1}
                   xAxisLabelsHeight={20}
@@ -371,12 +374,12 @@ const Insights = () => {
           </Card>
 
           {/* attendance */}
-          <Card className="gap-4 rounded-[24px] p-5">
+          <Card className="gap-3.5 p-[18px]">
             <View className="flex-row items-center justify-between">
               <Text accessibilityRole="header" className="section-title">
                 Attendance
               </Text>
-              <Text className="font-inter-semibold text-xs tabular-nums text-muted">
+              <Text className="font-manrope-bold text-xs tabular-nums text-muted">
                 {attendanceSummary.full} full · {attendanceSummary.half} half ·{" "}
                 {attendanceSummary.absent} absent
               </Text>
@@ -387,7 +390,7 @@ const Insights = () => {
                 {WEEKDAY_LABELS.map((day, index) => (
                   <Text
                     key={`${day}-${index}`}
-                    className="flex-1 basis-0 text-center font-inter-semibold text-[11px] tracking-[0.44px] text-muted"
+                    className="flex-1 basis-0 text-center font-manrope-extrabold text-[11px] text-muted"
                   >
                     {day}
                   </Text>
@@ -409,14 +412,14 @@ const Insights = () => {
                     return (
                       <View
                         key={key}
-                        className="flex-1 basis-0 items-center gap-[5px] py-1"
+                        className="flex-1 basis-0 items-center gap-1 py-1"
                       >
-                        <View className="h-[22px] w-[26px] items-center justify-center">
+                        <View className="h-5 w-[26px] items-center justify-center">
                           <Text
                             className={cn(
-                              "font-inter-semibold text-[13px] tabular-nums",
+                              "font-manrope-bold text-[13px] tabular-nums",
                               isFutureDay(date)
-                                ? "text-muted"
+                                ? "text-placeholder"
                                 : "text-foreground",
                             )}
                           >
@@ -439,11 +442,11 @@ const Insights = () => {
             </View>
 
             {/* legend */}
-            <View className="flex-row gap-[18px] pt-1">
+            <View className="flex-row gap-[18px]">
               {LEGEND.map(([type, label]) => (
                 <View key={type} className="flex-row items-center gap-1.5">
-                  <AttendanceIndicator type={type} size={14} />
-                  <Text className="font-inter text-xs text-muted">{label}</Text>
+                  <AttendanceIndicator type={type} size={16} />
+                  <Text className="font-manrope-bold text-xs text-muted">{label}</Text>
                 </View>
               ))}
             </View>
@@ -453,7 +456,7 @@ const Insights = () => {
         <View className="flex-1 px-5 pt-4">
           {header}
           <View className="flex-1 items-center justify-center">
-            <Text className="body text-center text-muted">
+            <Text className="text-center font-manrope-bold text-[15px] text-muted">
               There are no insights yet for {MONTH_NAMES[selectedMonth!]}
             </Text>
           </View>

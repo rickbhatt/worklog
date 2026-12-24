@@ -7,7 +7,7 @@ import { useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { ScanLine } from "lucide-react-native";
 import React, { useState } from "react";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 
 interface QrScannerProps {
   value: string | null;
@@ -47,7 +47,7 @@ const QrScanner = ({
       return;
     }
     if (result.canAskAgain) {
-      toast.info("Please allow camera access to scan QR code");
+      snackbar.info("Please allow camera access to scan QR code");
     } else {
       setShowSettingsPrompt(true);
     }
@@ -81,13 +81,13 @@ const QrScanner = ({
             }}
             accessibilityRole="button"
             accessibilityLabel="Scan QR code"
-            className="h-10 w-10 items-center justify-center rounded-[10px] bg-accent-soft"
+            className="h-10 w-11 items-center justify-center rounded-[11px] border-[1.5px] border-ink bg-accent-soft"
           >
             <Icon
               as={ScanLine}
-              size={18}
-              strokeWidth={1.8}
-              className="text-accent"
+              size={19}
+              strokeWidth={2.2}
+              className="text-foreground"
             />
           </PressableScale>
         }

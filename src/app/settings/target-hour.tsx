@@ -1,9 +1,10 @@
 import TargetAndHourForm from "@/components/bottomsheets/target-and-hour-formsheet";
 import ScreenHeader from "@/components/screen-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, HeroCard } from "@/components/ui/card";
 import { FlatList } from "@/components/ui/gesture-scroll";
 import { Icon } from "@/components/ui/icon";
+import { IconButton } from "@/components/ui/icon-button";
 import { SectionCaption } from "@/components/ui/list-group";
 import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
@@ -12,7 +13,6 @@ import { deleteTargetInfoById } from "@/db/mutations/fileworklog.mutations";
 import { getAllTargetHour } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
 import { formatDateTime } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { Plus, Trash2 } from "lucide-react-native";
@@ -21,65 +21,48 @@ import { Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TargetInfoSelectType } from "type";
 
-const DeleteButton = ({
-  onPress,
-  label,
-}: {
-  onPress: () => void;
-  label: string;
-}) => (
-  <Button
-    variant="secondary"
-    size="icon"
-    onPress={onPress}
-    accessibilityLabel={label}
-  >
-    <Icon as={Trash2} size={18} strokeWidth={1.8} className="text-accent" />
-  </Button>
-);
-
-/** The active (latest) target: accent border, badge, two big numbers. */
+/** The active (latest) target: yellow card, badge, two big numbers. */
 const ActiveTarget = ({
   item,
   onDelete,
 }: {
   item: TargetInfoSelectType;
   onDelete: () => void;
-}) => {
-  const { colors } = useTheme();
-  return (
-    <Card
-      className="gap-4 rounded-[22px] p-5"
-      style={{ borderColor: colors.accent }}
-    >
-      <View className="flex-row items-start justify-between">
-        <View className="gap-1.5">
-          <Pill tone="accent" className="self-start">
-            Active
-          </Pill>
-          <RNText className="caption">
-            Since {formatDateTime(item.createdAt).shortDateWithYear}
-          </RNText>
-        </View>
-        <DeleteButton onPress={onDelete} label="Delete active target" />
+}) => (
+  <HeroCard className="gap-4 px-[18px] pb-5 pt-[18px]">
+    <View className="flex-row items-start justify-between">
+      <View className="gap-1.5">
+        <Pill tone="surface" className="self-start">
+          Active
+        </Pill>
+        <RNText className="font-manrope-bold text-[13px] text-foreground">
+          Since {formatDateTime(item.createdAt).shortDateWithYear}
+        </RNText>
       </View>
-      <View className="flex-row gap-3">
-        <View className="flex-1 gap-1">
-          <RNText className="font-manrope-extrabold text-[40px] leading-[44px] tabular-nums text-foreground">
-            {item.targetLepPages}
+      <IconButton
+        icon={Trash2}
+        tone="delete"
+        label="Delete active target"
+        onPress={onDelete}
+      />
+    </View>
+    <View className="flex-row gap-3">
+      {[
+        { value: item.targetLepPages, unit: "LEP pages / day" },
+        { value: item.pagesPerHour, unit: "pages / hour" },
+      ].map(({ value, unit }) => (
+        <View key={unit} className="flex-1 gap-0.5">
+          <RNText className="font-manrope-extrabold text-[44px] leading-[48px] tracking-[-1.5px] tabular-nums text-foreground">
+            {value}
           </RNText>
-          <RNText className="caption">LEP pages / day</RNText>
-        </View>
-        <View className="flex-1 gap-1">
-          <RNText className="font-manrope-extrabold text-[40px] leading-[44px] tabular-nums text-foreground">
-            {item.pagesPerHour}
+          <RNText className="font-manrope-bold text-[13px] text-foreground">
+            {unit}
           </RNText>
-          <RNText className="caption">pages / hour</RNText>
         </View>
-      </View>
-    </Card>
-  );
-};
+      ))}
+    </View>
+  </HeroCard>
+);
 
 const TargetAndHour = () => {
   const db = useDb();
@@ -115,9 +98,9 @@ const TargetAndHour = () => {
     // a previous target ran until the next newer one started
     const newer = index === 0 ? active : previous[index - 1];
     return (
-      <Card className="flex-row items-center gap-3 rounded-[18px] py-3 pl-4 pr-3">
+      <Card className="flex-row items-center gap-3 py-[13px] pl-4 pr-3">
         <View className="min-w-0 flex-1 gap-0.5">
-          <RNText className="font-inter-semibold text-[15px] tabular-nums text-foreground">
+          <RNText className="font-manrope-bold text-[15px] tabular-nums text-foreground">
             {item.targetLepPages} LEP pages · {item.pagesPerHour} pages / hour
           </RNText>
           <RNText numberOfLines={1} className="caption">
@@ -125,9 +108,11 @@ const TargetAndHour = () => {
             {formatDateTime(newer?.createdAt).shortDateWithYear}
           </RNText>
         </View>
-        <DeleteButton
-          onPress={() => handleDeleteTarget(item.id)}
+        <IconButton
+          icon={Trash2}
+          tone="delete"
           label="Delete target"
+          onPress={() => handleDeleteTarget(item.id)}
         />
       </Card>
     );
@@ -144,11 +129,11 @@ const TargetAndHour = () => {
               <Button size="sm" onPress={handleFormSheetTrigger}>
                 <Icon
                   as={Plus}
-                  size={18}
+                  size={19}
                   strokeWidth={2.2}
-                  className="text-on-accent"
+                  className="text-foreground"
                 />
-                <Text className="text-sm">New</Text>
+                <Text>New</Text>
               </Button>
             }
           />
@@ -163,7 +148,7 @@ const TargetAndHour = () => {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             active ? (
-              <View className="gap-5 pb-1">
+              <View className="gap-[22px]">
                 <ActiveTarget
                   item={active}
                   onDelete={() => handleDeleteTarget(active.id)}
@@ -181,7 +166,7 @@ const TargetAndHour = () => {
                 <RNText className="section-title">
                   No targets and hours yet
                 </RNText>
-                <RNText className="caption">
+                <RNText className="note">
                   Tap New to add your daily target
                 </RNText>
               </View>

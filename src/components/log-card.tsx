@@ -1,18 +1,18 @@
 import LogDetailBottomsheet from "@/components/bottomsheets/log-detail-bottomsheet";
 import { Icon } from "@/components/ui/icon";
-import { IconTile } from "@/components/ui/list-group";
+import { IconTile, RowChevron } from "@/components/ui/list-group";
 import { TypeTag } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/pressable";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { SplitProgress } from "@/lib/split-file";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { ChevronRight, CornerDownRight, FileText } from "lucide-react-native";
+import { CornerDownRight, FileText } from "lucide-react-native";
 import React, { useCallback, useRef } from "react";
 import { Text, View } from "react-native";
 import { FileLogsListItemType } from "type";
 
-// Extra flags shown as muted tags after the accented file type tag.
+// Extra flags shown as white tags after the coloured file type tag.
 const FLAG_LABELS: Partial<Record<keyof FileLogsListItemType, string>> = {
   isND: "ND",
   isOT: "OT",
@@ -22,8 +22,9 @@ const FLAG_LABELS: Partial<Record<keyof FileLogsListItemType, string>> = {
 };
 
 /**
- * One log row inside a day's card: file icon tile, Journal-Article ID, file
- * type tag (SML / MNL, accented), flag tags (ND, OT, QC, MDC, COMP), page count and chevron. Long-press opens the log details sheet.
+ * One log row inside a day's card: file icon tile and type tag in the
+ * colour of its type (SML / MNL), Journal-Article ID, flag tags (ND, OT, QC,
+ * MDC, COMP), page count and chevron. Long-press opens the log details sheet.
  * A split file also shows its progress, and its latest part a Continue button while pages remain.
  */
 const LogCard = ({
@@ -66,16 +67,16 @@ const LogCard = ({
         accessibilityHint="Long press for details"
         className="min-h-[66px] flex-row items-center gap-3 px-3.5 py-3"
       >
-        <IconTile icon={FileText} tone="raised" />
+        <IconTile icon={FileText} tone={isSml ? "sml" : "mnl"} />
         <View className="min-w-0 flex-1 gap-[5px]">
           <Text
             numberOfLines={1}
-            className="font-inter-semibold text-[15px] tracking-[0.15px] text-foreground"
+            className="font-manrope-bold text-[15px] text-foreground"
           >
             {item.journalId}-{item.articleId}
           </Text>
           <View className="flex-row flex-wrap gap-1.5">
-            <TypeTag label={isSml ? "SML" : "MNL"} accent />
+            <TypeTag label={isSml ? "SML" : "MNL"} />
             {flags.map((label) => (
               <TypeTag key={label} label={label} />
             ))}
@@ -86,13 +87,8 @@ const LogCard = ({
             )}
           </View>
         </View>
-        <Text className="number text-[17px]">{item.lepPages}</Text>
-        <Icon
-          as={ChevronRight}
-          size={16}
-          strokeWidth={2}
-          className="text-muted"
-        />
+        <Text className="number text-lg">{item.lepPages}</Text>
+        <RowChevron />
       </PressableScale>
       {progress?.isLatest && progress.remaining > 0 && (
         <View className="flex-row items-center justify-between gap-3 px-3.5 pb-3">
@@ -109,15 +105,15 @@ const LogCard = ({
             }
             accessibilityRole="button"
             accessibilityLabel={`Continue ${item.journalId}-${item.articleId}`}
-            className="h-11 flex-row items-center gap-1.5 rounded-full bg-accent-soft px-4"
+            className="h-11 flex-row items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-accent-soft px-4"
           >
             <Icon
               as={CornerDownRight}
               size={16}
-              strokeWidth={2}
-              className="text-accent"
+              strokeWidth={2.2}
+              className="text-foreground"
             />
-            <Text className="font-inter-semibold text-sm text-accent">
+            <Text className="font-manrope-extrabold text-sm text-foreground">
               Continue
             </Text>
           </PressableScale>

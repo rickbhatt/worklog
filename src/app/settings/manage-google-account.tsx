@@ -4,23 +4,22 @@ import ScreenHeader from "@/components/screen-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useAuth } from "@/contexts/AuthContext";
 import { backupState, cloudAccount } from "@/db/schema";
 import { useDb } from "@/hooks/useDb";
 import { listAppDataFiles } from "@/services/backupService";
-import { useTheme } from "@/theme/theme-provider";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { eq } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
-import { LogOut } from "lucide-react-native";
+import { Check, LogOut } from "lucide-react-native";
 import React, { useRef, useState } from "react";
 import { Text as RNText, View } from "react-native";
 
 const ManageAccount = () => {
   const db = useDb();
-  const { colors } = useTheme();
   const { signIn, signOut, isSignedIn } = useAuth();
   const { data: cloudAccountInfo } = useLiveQuery(
     db.select().from(cloudAccount).limit(1),
@@ -71,28 +70,30 @@ const ManageAccount = () => {
       >
         <View className="gap-5 px-5 pt-2">
           {isSignedIn ? (
-            <Card className="gap-4 p-4">
-              <View className="flex-row items-center gap-3.5">
-                <View className="h-12 w-12 items-center justify-center rounded-full bg-accent-soft">
-                  <RNText className="font-manrope-extrabold text-lg text-accent">
+            <Card raised className="gap-4 p-4">
+              <View className="flex-row items-center gap-3">
+                <View className="h-12 w-12 items-center justify-center rounded-2xl border-[1.5px] border-ink bg-accent">
+                  <RNText className="font-manrope-extrabold text-[19px] text-foreground">
                     {email ? email.charAt(0).toUpperCase() : "G"}
                   </RNText>
                 </View>
-                <View className="min-w-0 flex-1 gap-0.5">
+                <View className="min-w-0 flex-1 gap-1">
                   <RNText
                     numberOfLines={1}
-                    className="font-inter-semibold text-[15px] text-foreground"
+                    className="font-manrope-bold text-[15px] text-foreground"
                   >
                     {email}
                   </RNText>
-                  <RNText className="caption">Signed in</RNText>
+                  <Pill tone="success" icon={Check} className="self-start">
+                    Signed in
+                  </Pill>
                 </View>
               </View>
-              <Button variant="secondary" size="sm" onPress={signOut}>
+              <Button variant="secondary" size="card" onPress={signOut}>
                 <Icon
                   as={LogOut}
-                  size={16}
-                  strokeWidth={1.8}
+                  size={19}
+                  strokeWidth={2.2}
                   className="text-foreground"
                 />
                 <Text>Sign out</Text>
@@ -104,13 +105,12 @@ const ManageAccount = () => {
                 name="google"
                 family="AntDesign"
                 size={20}
-                color={colors.onAccent}
               />
               <Text>Sign in with Google</Text>
             </Button>
           )}
 
-          <RNText className="px-1 font-inter text-sm leading-[22px] text-muted">
+          <RNText className="note px-1">
             We need your Google account to upload and download your backups and
             to create and access Google Sheets.
           </RNText>

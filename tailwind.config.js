@@ -1,4 +1,5 @@
 const { hairlineWidth } = require("nativewind/theme");
+const { COLORS } = require("./src/theme/colors");
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -7,31 +8,35 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
+      // Values live in src/theme/colors.js; don't repeat them here.
       colors: {
-        // Crimson Noir tokens — values live in src/theme/tokens.ts and are
-        // injected as CSS variables by ThemeProvider (light/dark follow system).
-        background: "var(--bg)",
-        surface: "var(--surface)",
-        raised: "var(--raised)",
-        line: "var(--line)",
-        foreground: "var(--text)",
-        muted: "var(--muted)",
-        accent: "var(--accent)",
-        "accent-soft": "var(--accent-soft)",
-        "on-accent": "var(--on-accent)",
-        success: "var(--success)",
-        "success-soft": "var(--success-soft)",
-        warning: "var(--warning)",
-        "warning-soft": "var(--warning-soft)",
-        neutral: "var(--neutral)",
-        "neutral-soft": "var(--neutral-soft)",
-        "bar-inactive": "var(--bar-inactive)",
-        nav: "var(--nav)",
+        background: COLORS.bg,
+        surface: COLORS.surface,
+        ink: COLORS.ink,
+        foreground: COLORS.ink,
+        muted: COLORS.muted,
+        placeholder: COLORS.placeholder,
+        line: COLORS.line,
+        accent: COLORS.accent,
+        "accent-soft": COLORS.accentSoft,
+        lilac: COLORS.lilac,
+        violet: COLORS.violet,
+        sml: COLORS.sml,
+        mnl: COLORS.mnl,
+        success: COLORS.success,
+        warning: COLORS.warning,
+        neutral: COLORS.neutral,
+        destructive: COLORS.destructive,
+        "snack-success": COLORS.snackSuccess,
+        "snack-success-soft": COLORS.snackSuccessSoft,
+        "snack-error": COLORS.snackError,
+        "snack-error-soft": COLORS.snackErrorSoft,
+        "snack-info": COLORS.snackInfo,
+        "snack-info-soft": COLORS.snackInfoSoft,
       },
       fontFamily: {
-        inter: ["Inter_400Regular"],
-        "inter-medium": ["Inter_500Medium"],
-        "inter-semibold": ["Inter_600SemiBold"],
+        "manrope-medium": ["Manrope_500Medium"],
+        "manrope-semibold": ["Manrope_600SemiBold"],
         "manrope-bold": ["Manrope_700Bold"],
         "manrope-extrabold": ["Manrope_800ExtraBold"],
       },

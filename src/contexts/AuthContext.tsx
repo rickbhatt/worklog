@@ -12,7 +12,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 
 type AuthContextValue = {
   isSignedIn: boolean;
@@ -50,7 +50,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
           },
         });
         setIsSignedIn(true);
-        toast.success(`Connected to Google Drive as ${result.user?.email}`);
+        snackbar.success(`Connected to Google Drive as ${result.user?.email}`);
       } else {
         await refreshSignInState();
       }

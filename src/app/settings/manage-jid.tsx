@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FlatList } from "@/components/ui/gesture-scroll";
 import { Icon } from "@/components/ui/icon";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { SectionCaption } from "@/components/ui/list-group";
 import { Screen } from "@/components/ui/screen";
@@ -17,20 +18,18 @@ import {
 import { getJournalIdsWithLogCount } from "@/db/queries/journal.queries";
 import { useDb } from "@/hooks/useDb";
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { Pencil, Plus, Trash2, X } from "lucide-react-native";
 import React, { useState } from "react";
 import { Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 
 const JOURNAL_ID_MAX_LENGTH = 4;
 
 const ManageJid = () => {
   const db = useDb();
   const { bottom } = useSafeAreaInsets();
-  const { colors } = useTheme();
 
   const { data } = useLiveQuery(getJournalIdsWithLogCount(db));
 
@@ -46,27 +45,27 @@ const ManageJid = () => {
 
   const handleSubmit = async () => {
     if (!text.trim()) {
-      toast.error("Please enter a journal ID");
+      snackbar.error("Please enter a journal ID");
       return;
     }
     try {
       if (editing) {
         const id = await renameJournalId(db, editing, text);
-        toast.success(
+        snackbar.success(
           id === editing ? "No changes" : `Renamed ${editing} to ${id}`,
         );
       } else {
         const id = await addJournalId(db, text);
-        toast.success(`Added ${id}`);
+        snackbar.success(`Added ${id}`);
       }
       resetForm();
     } catch (error) {
       if (error instanceof DuplicateJournalIdError) {
-        toast.error(error.message);
+        snackbar.error(error.message);
         return;
       }
       console.error("Failed to save journal ID", error);
-      toast.error("Failed to save journal ID");
+      snackbar.error("Failed to save journal ID");
     }
   };
 
@@ -74,10 +73,10 @@ const ManageJid = () => {
     try {
       await deleteJournalId(db, journalId);
       if (editing === journalId) resetForm();
-      toast.success(`Deleted ${journalId}`);
+      snackbar.success(`Deleted ${journalId}`);
     } catch (error) {
       console.error("Failed to delete journal ID", error);
-      toast.error("Failed to delete journal ID");
+      snackbar.error("Failed to delete journal ID");
     }
   };
 
@@ -92,17 +91,17 @@ const ManageJid = () => {
           keyExtractor={(item) => item.journalId}
           data={data}
           className="flex-1"
-          contentContainerClassName="gap-3 px-5 pt-2"
+          contentContainerClassName="gap-[11px] px-5 pt-2"
           contentContainerStyle={{ paddingBottom: bottom + 24 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <View className="gap-5 pb-1">
-              <View className="gap-2">
+            <View className="gap-5">
+              <View className="gap-[9px]">
                 <SectionCaption>
                   {editing ? `Rename ${editing}` : "Add journal ID"}
                 </SectionCaption>
-                <View className="flex-row gap-2.5">
+                <View className="flex-row gap-2.5 pr-[3px]">
                   <Input
                     value={text}
                     onChangeText={(t) => setText(t.toUpperCase())}
@@ -115,36 +114,26 @@ const ManageJid = () => {
                     containerClassName="flex-1"
                   />
                   {editing && (
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      className="h-[52px] w-[52px]"
+                    <IconButton
+                      icon={X}
+                      size="iconField"
+                      label="Cancel rename"
                       onPress={resetForm}
-                      accessibilityLabel="Cancel rename"
-                    >
-                      <Icon
-                        as={X}
-                        size={18}
-                        strokeWidth={2}
-                        className="text-foreground"
-                      />
-                    </Button>
+                    />
                   )}
-                  <Button size="sm" className="h-[52px]" onPress={handleSubmit}>
+                  <Button size="field" onPress={handleSubmit}>
                     {!editing && (
                       <Icon
                         as={Plus}
-                        size={18}
+                        size={19}
                         strokeWidth={2.2}
-                        className="text-on-accent"
+                        className="text-foreground"
                       />
                     )}
-                    <Text className="text-sm">
-                      {editing ? "Update" : "Add"}
-                    </Text>
+                    <Text>{editing ? "Update" : "Add"}</Text>
                   </Button>
                 </View>
-                <RNText className="caption px-1">
+                <RNText className="caption px-1 leading-[19px]">
                   These are the suggestions shown when you type a Journal ID.
                   Renaming or deleting one doesn&apos;t change your logs.
                 </RNText>
@@ -158,16 +147,13 @@ const ManageJid = () => {
             const isEditing = editing === item.journalId;
             return (
               <Card
-                className="flex-row items-center gap-3 rounded-[18px] py-3 pl-4 pr-3"
-                style={isEditing ? { borderColor: colors.accent } : undefined}
+                className={cn(
+                  "flex-row items-center gap-2.5 py-[11px] pl-4 pr-3",
+                  isEditing && "border-[2.5px] bg-accent-soft",
+                )}
               >
-                <View className="min-w-0 flex-1 gap-0.5">
-                  <RNText
-                    className={cn(
-                      "font-manrope-bold text-lg text-foreground",
-                      isEditing && "text-accent",
-                    )}
-                  >
+                <View className="min-w-0 flex-1">
+                  <RNText className="font-manrope-extrabold text-[17px] text-foreground">
                     {item.journalId}
                   </RNText>
                   <RNText className="caption">
@@ -176,42 +162,27 @@ const ManageJid = () => {
                       : `${item.logCount} ${item.logCount === 1 ? "log" : "logs"}`}
                   </RNText>
                 </View>
-                <Button
-                  variant="secondary"
-                  size="icon"
+                <IconButton
+                  icon={Pencil}
+                  label={`Rename ${item.journalId}`}
                   onPress={() => {
                     setEditing(item.journalId);
                     setText(item.journalId);
                   }}
-                  accessibilityLabel={`Rename ${item.journalId}`}
-                >
-                  <Icon
-                    as={Pencil}
-                    size={18}
-                    strokeWidth={1.8}
-                    className="text-foreground"
-                  />
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="icon"
+                />
+                <IconButton
+                  icon={Trash2}
+                  tone="delete"
+                  label={`Delete ${item.journalId}`}
                   onPress={() => setToDelete(item.journalId)}
-                  accessibilityLabel={`Delete ${item.journalId}`}
-                >
-                  <Icon
-                    as={Trash2}
-                    size={18}
-                    strokeWidth={1.8}
-                    className="text-accent"
-                  />
-                </Button>
+                />
               </Card>
             );
           }}
           ListEmptyComponent={
             <View className="items-center gap-1 pt-16">
               <RNText className="section-title">No journal IDs yet</RNText>
-              <RNText className="caption">
+              <RNText className="note text-center">
                 They&apos;re saved when you log a file, or add one above
               </RNText>
             </View>
@@ -231,6 +202,7 @@ const ManageJid = () => {
             : "It won't be suggested anymore."
         }
         actionText="Delete"
+        destructive
         onAction={() => toDelete && handleDelete(toDelete)}
       />
     </>
