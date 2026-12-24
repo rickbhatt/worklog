@@ -6,9 +6,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { backupState, cloudAccount } from "@/db/schema";
 import { useAppInfo } from "@/hooks/useAppInfo";
 import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
 import { backupDateTimeDisplay } from "@/lib/utils";
 import { eq } from "drizzle-orm";
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useRouter } from "expo-router";
 import { CircleUserRound, CloudUpload } from "lucide-react-native";
 import React from "react";
@@ -26,11 +26,11 @@ const Settings = () => {
 
   const { appName, appVersion, currentYear } = useAppInfo();
 
-  const { data: cloudAccountInfo } = useLiveQuery(
+  const { data: cloudAccountInfo, isLoading: accountLoading } = useLiveData(
     db.select().from(cloudAccount).limit(1),
   );
 
-  const { data: backupStateInfo } = useLiveQuery(
+  const { data: backupStateInfo, isLoading: backupLoading } = useLiveData(
     db
       .select()
       .from(backupState)
@@ -55,7 +55,7 @@ const Settings = () => {
               icon={CircleUserRound}
               tone="mnl"
               title="Google account"
-              subtitle={email ?? "Not signed in"}
+              subtitle={email ?? (accountLoading ? "Loading…" : "Not signed in")}
               onPress={() => router.push("/settings/manage-google-account")}
             />
             <ListRow
@@ -65,7 +65,9 @@ const Settings = () => {
               subtitle={
                 lastBackupAt
                   ? `Last backup ${backupDateTimeDisplay(lastBackupAt)}`
-                  : "No backups yet"
+                  : backupLoading
+                    ? "Loading…"
+                    : "No backups yet"
               }
               onPress={() => router.push("/settings/backups")}
             />

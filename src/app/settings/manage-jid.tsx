@@ -1,3 +1,4 @@
+import LoadingScreen from "@/components/loading-screen";
 import AlertDialogBox from "@/components/alert-dialogbox";
 import ScreenHeader from "@/components/screen-header";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,8 @@ import {
 } from "@/db/mutations/journal.mutations";
 import { getJournalIdsWithLogCount } from "@/db/queries/journal.queries";
 import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
 import { cn } from "@/lib/utils";
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { Pencil, Plus, Trash2, X } from "lucide-react-native";
 import React, { useState } from "react";
 import { Text as RNText, View } from "react-native";
@@ -31,7 +32,7 @@ const ManageJid = () => {
   const db = useDb();
   const { bottom } = useSafeAreaInsets();
 
-  const { data } = useLiveQuery(getJournalIdsWithLogCount(db));
+  const { data, isLoading } = useLiveData(getJournalIdsWithLogCount(db));
 
   const [text, setText] = useState("");
   // The Journal ID being renamed; null while adding.
@@ -180,12 +181,18 @@ const ManageJid = () => {
             );
           }}
           ListEmptyComponent={
-            <View className="items-center gap-1 pt-16">
-              <RNText className="section-title">No journal IDs yet</RNText>
-              <RNText className="note text-center">
-                They&apos;re saved when you log a file, or add one above
-              </RNText>
-            </View>
+            isLoading ? (
+              <View className="pt-16">
+                <LoadingScreen />
+              </View>
+            ) : (
+              <View className="items-center gap-1 pt-16">
+                <RNText className="section-title">No journal IDs yet</RNText>
+                <RNText className="note text-center">
+                  They&apos;re saved when you log a file, or add one above
+                </RNText>
+              </View>
+            )
           }
         />
       </Screen>

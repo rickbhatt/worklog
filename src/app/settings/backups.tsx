@@ -1,3 +1,4 @@
+import LoadingScreen from "@/components/loading-screen";
 import ScreenHeader from "@/components/screen-header";
 import StatusLoader from "@/components/status-loader";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Text } from "@/components/ui/text";
 import { useAuth } from "@/contexts/AuthContext";
 import { backupState, cloudAccount } from "@/db/schema";
 import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
 import { backupDateTimeDisplay, formatBackupSize } from "@/lib/utils";
 import {
   deleteAllDriveFiles,
@@ -18,7 +20,6 @@ import {
   uploadBackupToDrive,
 } from "@/services/backupService";
 import { eq } from "drizzle-orm";
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useRouter } from "expo-router";
 import { Check, CloudUpload } from "lucide-react-native";
 import { useState } from "react";
@@ -35,10 +36,10 @@ const Backups = () => {
 
   const { bottom } = useSafeAreaInsets();
 
-  const { data: cloudAccountInfo } = useLiveQuery(
+  const { data: cloudAccountInfo } = useLiveData(
     db.select().from(cloudAccount).limit(1),
   );
-  const { data: backupStateInfo } = useLiveQuery(
+  const { data: backupStateInfo, isLoading } = useLiveData(
     db
       .select()
       .from(backupState)
@@ -58,6 +59,14 @@ const Backups = () => {
   };
 
   const hasBackup = backupStateInfo.length > 0;
+
+  if (isLoading) {
+    return (
+      <Screen header={<ScreenHeader title="Backups" backButtonVisible />}>
+        <LoadingScreen />
+      </Screen>
+    );
+  }
 
   return (
     <Screen header={<ScreenHeader title="Backups" backButtonVisible />}>

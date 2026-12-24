@@ -1,3 +1,4 @@
+import LoadingScreen from "@/components/loading-screen";
 import AttendanceIndicator, {
   AttendanceType,
 } from "@/components/attendance-indicator";
@@ -20,6 +21,7 @@ import {
   getMonthlyTotalLepPagesQuery,
 } from "@/db/queries/insights.queries";
 import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
 import {
   calcMomGrowthPercent,
   checkDateGreaterThanToday,
@@ -29,7 +31,6 @@ import {
 } from "@/lib/utils";
 import { COLORS, FONTS } from "@/theme/tokens";
 import { getDaysInMonth } from "date-fns";
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { TrendingDown, TrendingUp } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
@@ -72,21 +73,22 @@ const Insights = () => {
 
   const {
     data: [summary],
-  } = useLiveQuery(getInsightsQuery({ db, month: selectedMonth! }), [
+    isLoading: summaryLoading,
+  } = useLiveData(getInsightsQuery({ db, month: selectedMonth! }), [
     selectedMonth,
   ]);
 
-  const { data: previousMonthSummary } = useLiveQuery(
+  const { data: previousMonthSummary } = useLiveData(
     getPreviousMonthSummary({ db, month: selectedMonth! }),
     [selectedMonth],
   );
 
-  const { data: monthlyTotalLepPages } = useLiveQuery(
+  const { data: monthlyTotalLepPages } = useLiveData(
     getMonthlyTotalLepPagesQuery({ db }),
     [],
   );
 
-  const { data: targetData } = useLiveQuery(getLatestTargetHour(db), []);
+  const { data: targetData } = useLiveData(getLatestTargetHour(db), []);
   const targetLEP = targetData[0]?.targetLepPages ?? 60;
 
   const lepMomGrowth = calcMomGrowthPercent({
@@ -131,7 +133,7 @@ const Insights = () => {
     });
   }, [selectedMonth, monthlyTotalLepPages]);
 
-  const { data: attendanceDatesData } = useLiveQuery(
+  const { data: attendanceDatesData, isLoading: attendanceLoading } = useLiveData(
     getAttendanceDatesQuery({ db, month: selectedMonth!, targetLEP }),
     [selectedMonth, targetLEP],
   );
@@ -139,10 +141,17 @@ const Insights = () => {
   // fetched separately from attendanceDatesData — useLiveQuery only tracks
   // change events for a query's FROM table, so joining this into the query
   // above would never refetch when an override is saved
-  const { data: attendanceOverridesData } = useLiveQuery(
+  const { data: attendanceOverridesData, isLoading: overridesLoading } = useLiveData(
     getAttendanceOverridesForMonth({ db, month: selectedMonth! }),
     [selectedMonth],
   );
+
+  // Only while there's nothing to show yet: when switching between months that
+  // both have logs, the old numbers stay up until the new ones arrive. The
+  // attendance rows are checked too, or every day would flash as absent.
+  const showLoading =
+    (summaryLoading || attendanceLoading || overridesLoading) &&
+    (!summary?.entryCount || attendanceDatesData.length === 0);
 
   const attendanceMap = useMemo(() => {
     const map = new Map(
@@ -250,7 +259,12 @@ const Insights = () => {
 
   return (
     <Screen>
-      {summary?.entryCount > 0 ? (
+      {showLoading ? (
+        <View className="flex-1 px-5 pt-4">
+          {header}
+          <LoadingScreen />
+        </View>
+      ) : summary?.entryCount > 0 ? (
         <ScrollView
           className="flex-1"
           contentContainerClassName="flex-col gap-[18px] px-5 pt-4"

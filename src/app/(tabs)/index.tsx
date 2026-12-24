@@ -17,12 +17,12 @@ import {
 } from "@/db/queries/fileworklog.queries";
 import { getCtrLogs } from "@/db/queries/ctr.queries";
 import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
 import { useDebounce } from "@/hooks/useDebounce";
 import { buildSplitProgress, SplitProgress } from "@/lib/split-file";
 import { calcTargetPagePercent, formatDayLabel, getMonthRange } from "@/lib/utils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { FlatList } from "@/components/ui/gesture-scroll";
@@ -203,7 +203,7 @@ const History = () => {
 
   const router = useRouter();
 
-  const { data: logs } = useLiveQuery(
+  const { data: logs, isLoading: logsLoading } = useLiveData(
     getFileLogs({
       db,
       filters: { journalId, articleId, startDate, endDate },
@@ -212,19 +212,19 @@ const History = () => {
     [journalId, articleId, startDate, endDate], //deps: re-run live query when filters change
   );
 
-  const { data: ctrLogs } = useLiveQuery(
+  const { data: ctrLogs, isLoading: ctrLogsLoading } = useLiveData(
     getCtrLogs({ db, startDate, endDate }),
     [startDate, endDate],
   );
 
   // Every part, not just this month's, so progress is right across a month end.
-  const { data: splitParts } = useLiveQuery(getSplitFileParts({ db }), []);
+  const { data: splitParts } = useLiveData(getSplitFileParts({ db }), []);
   const splitProgress = useMemo(
     () => buildSplitProgress(splitParts ?? []),
     [splitParts],
   );
 
-  const { data: targetData } = useLiveQuery(getLatestTargetHour(db));
+  const { data: targetData } = useLiveData(getLatestTargetHour(db));
 
   const filterBottomSheetModalRef = useRef<BottomSheetModal>(null);
 
@@ -312,11 +312,15 @@ const History = () => {
             />
           }
           ListEmptyComponent={
-            logs ? (
+            logsLoading || ctrLogsLoading ? (
+              <View className="pt-16">
+                <LoadingScreen />
+              </View>
+            ) : (
               <Text className="pt-5 text-center font-manrope-bold text-[15px] text-muted">
                 No logs to show here yet
               </Text>
-            ) : null
+            )
           }
           contentContainerClassName="gap-5 px-5 pt-4"
           contentContainerStyle={{ paddingBottom: bottomClearance }}

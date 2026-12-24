@@ -1,3 +1,4 @@
+import LoadingScreen from "@/components/loading-screen";
 import TargetAndHourForm from "@/components/bottomsheets/target-and-hour-formsheet";
 import ScreenHeader from "@/components/screen-header";
 import { Button } from "@/components/ui/button";
@@ -12,9 +13,9 @@ import { Text } from "@/components/ui/text";
 import { deleteTargetInfoById } from "@/db/mutations/fileworklog.mutations";
 import { getAllTargetHour } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
 import { formatDateTime } from "@/lib/utils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { Plus, Trash2 } from "lucide-react-native";
 import React, { useRef } from "react";
 import { Text as RNText, View } from "react-native";
@@ -69,7 +70,7 @@ const TargetAndHour = () => {
 
   const { bottom } = useSafeAreaInsets();
 
-  const { data } = useLiveQuery(getAllTargetHour(db));
+  const { data, isLoading } = useLiveData(getAllTargetHour(db));
 
   const targetAndHourFormRef = useRef<BottomSheetModal>(null);
 
@@ -161,7 +162,11 @@ const TargetAndHour = () => {
           }
           renderItem={renderItem}
           ListEmptyComponent={
-            active ? null : (
+            active ? null : isLoading ? (
+              <View className="pt-16">
+                <LoadingScreen />
+              </View>
+            ) : (
               <View className="items-center gap-1 pt-16">
                 <RNText className="section-title">
                   No targets and hours yet

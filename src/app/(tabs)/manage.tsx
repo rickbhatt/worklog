@@ -6,8 +6,8 @@ import { Screen } from "@/components/ui/screen";
 import { getLatestTargetHour } from "@/db/queries/fileworklog.queries";
 import { journals } from "@/db/schema";
 import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
 import { count } from "drizzle-orm";
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useRouter } from "expo-router";
 import {
   BookMarked,
@@ -25,9 +25,9 @@ const Manage = () => {
 
   const bottomClearance = useTabBarClearance();
 
-  const { data: targetData } = useLiveQuery(getLatestTargetHour(db));
+  const { data: targetData, isLoading: targetLoading } = useLiveData(getLatestTargetHour(db));
 
-  const { data: journalCount } = useLiveQuery(
+  const { data: journalCount } = useLiveData(
     db.select({ total: count() }).from(journals),
   );
 
@@ -60,7 +60,9 @@ const Manage = () => {
             subtitle={
               target
                 ? `${target.targetLepPages} LEP pages · ${target.pagesPerHour} pages / hour`
-                : "No target set yet"
+                : targetLoading
+                  ? "Loading…"
+                  : "No target set yet"
             }
             onPress={() => router.push("/settings/target-hour")}
           />
