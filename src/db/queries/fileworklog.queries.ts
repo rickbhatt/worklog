@@ -1,5 +1,6 @@
+import { DEFAULT_SML_PAGES } from "@/lib/split-file";
 import { getPreviousMonthRange } from "@/lib/utils";
-import { and, asc, desc, eq, gte, isNotNull, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte } from "drizzle-orm";
 import type { Db } from "type";
 
 import { fileLogs, targetInfo } from "../schema";
@@ -112,6 +113,22 @@ export const getPartsOfLog = async (
     )
     .orderBy(asc(fileLogs.workedAt));
 };
+
+/**
+ * SML logs from startDate on that still count as the old fixed page count. ND
+ * files (0 pages) and split files (each day's own pages) are left out.
+ */
+export const isOldSmlLog = (startDate: string) =>
+  and(
+    eq(fileLogs.isSml, 1),
+    eq(fileLogs.isND, 0),
+    isNull(fileLogs.totalPages),
+    eq(fileLogs.lepPages, DEFAULT_SML_PAGES),
+    gte(fileLogs.workedAt, startDate),
+  );
+
+export const countOldSmlLogs = (db: Db, startDate: string) =>
+  db.select({ total: count() }).from(fileLogs).where(isOldSmlLog(startDate));
 
 export const getAllTargetHour = (db: Db) => {
   const latestRow = db

@@ -47,6 +47,9 @@ export const targetInfo = sqliteTable("target_info", {
 
   targetLepPages: integer("target_lep_pages"),
 
+  // SML files per day that make up the LEP target. Null on older targets.
+  smlTarget: integer("sml_target"),
+
   pagesPerHour: integer("pages_per_hour"),
 
   createdAt: text("created_at").notNull().default("CURRENT_TIMESTAMP"),

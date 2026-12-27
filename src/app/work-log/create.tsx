@@ -16,8 +16,8 @@ import {
 } from "@/db/mutations/fileworklog.mutations";
 import { getFileLogById, getPartsOfLog } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
-import { pagesLeft, SML_PAGES } from "@/lib/split-file";
-import { formatDateTime, validateForm } from "@/lib/utils";
+import { pagesLeft } from "@/lib/split-file";
+import { formatDateTime, isValidArticleId, validateForm } from "@/lib/utils";
 import { useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
@@ -78,8 +78,7 @@ const CreateWorkLog = () => {
         const splitParts = await getPartsOfLog(db, log);
         const parts = splitParts.length > 0 ? splitParts : [log];
 
-        const totalPages =
-          log.totalPages ?? (log.isSml === 1 ? SML_PAGES : undefined);
+        const totalPages = log.totalPages ?? undefined;
         const left = pagesLeft(totalPages, ...parts.map((p) => p.lepPages));
 
         setEarlierParts(parts);
@@ -139,6 +138,12 @@ const CreateWorkLog = () => {
 
     if (missingField) {
       snackbar.error(missingField.message);
+      return;
+    }
+
+    // a continued file keeps the ID it was first logged with
+    if (earlierParts.length === 0 && !isValidArticleId(formData.articleId)) {
+      snackbar.error("Article ID must be 5 digits");
       return;
     }
 

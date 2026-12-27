@@ -1,5 +1,6 @@
 import LoadingScreen from "@/components/loading-screen";
 import TargetAndHourForm from "@/components/bottomsheets/target-and-hour-formsheet";
+import UpdateSmlLogsSheet from "@/components/bottomsheets/update-sml-logs-bottomsheet";
 import ScreenHeader from "@/components/screen-header";
 import { Button } from "@/components/ui/button";
 import { Card, HeroCard } from "@/components/ui/card";
@@ -14,20 +15,23 @@ import { deleteTargetInfoById } from "@/db/mutations/fileworklog.mutations";
 import { getAllTargetHour } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
 import { useLiveData } from "@/hooks/useLiveData";
+import { DEFAULT_SML_PAGES, getSmlPages } from "@/lib/split-file";
 import { formatDateTime } from "@/lib/utils";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { Plus, Trash2 } from "lucide-react-native";
+import { Pencil, Plus, Trash2 } from "lucide-react-native";
 import React, { useRef } from "react";
 import { Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TargetInfoSelectType } from "type";
 
-/** The active (latest) target: yellow card, badge, two big numbers. */
+/** The active (latest) target: yellow card, badge, big numbers. */
 const ActiveTarget = ({
   item,
+  onEdit,
   onDelete,
 }: {
   item: TargetInfoSelectType;
+  onEdit: () => void;
   onDelete: () => void;
 }) => (
   <HeroCard className="gap-4 px-[18px] pb-5 pt-[18px]">
@@ -40,16 +44,26 @@ const ActiveTarget = ({
           Since {formatDateTime(item.createdAt).shortDateWithYear}
         </RNText>
       </View>
-      <IconButton
-        icon={Trash2}
-        tone="delete"
-        label="Delete active target"
-        onPress={onDelete}
-      />
+      <View className="flex-row gap-2.5">
+        <IconButton
+          icon={Trash2}
+          tone="delete"
+          label="Delete active target"
+          onPress={onDelete}
+        />
+        <IconButton
+          icon={Pencil}
+          label="Edit active target"
+          onPress={onEdit}
+        />
+      </View>
     </View>
     <View className="flex-row gap-3">
       {[
         { value: item.targetLepPages, unit: "LEP pages / day" },
+        ...(item.smlTarget
+          ? [{ value: item.smlTarget, unit: "SML files / day" }]
+          : []),
         { value: item.pagesPerHour, unit: "pages / hour" },
       ].map(({ value, unit }) => (
         <View key={unit} className="flex-1 gap-0.5">
@@ -62,6 +76,9 @@ const ActiveTarget = ({
         </View>
       ))}
     </View>
+    <RNText className="font-manrope-bold text-[13px] text-foreground">
+      1 SML file = {getSmlPages(item)} LEP pages
+    </RNText>
   </HeroCard>
 );
 
@@ -73,6 +90,8 @@ const TargetAndHour = () => {
   const { data, isLoading } = useLiveData(getAllTargetHour(db));
 
   const targetAndHourFormRef = useRef<BottomSheetModal>(null);
+  const editFormRef = useRef<BottomSheetModal>(null);
+  const updateSmlRef = useRef<BottomSheetModal>(null);
 
   const handleFormSheetTrigger = () => {
     targetAndHourFormRef?.current?.present();
@@ -89,6 +108,10 @@ const TargetAndHour = () => {
   // newest first: [0] is active, the rest are previous targets
   const [active, ...previous] = data;
 
+  // Old SML logs only need updating once an SML file counts as something else.
+  const smlPages = getSmlPages(active);
+  const canUpdateSml = smlPages !== DEFAULT_SML_PAGES;
+
   const renderItem = ({
     item,
     index,
@@ -102,7 +125,9 @@ const TargetAndHour = () => {
       <Card className="flex-row items-center gap-3 py-[13px] pl-4 pr-3">
         <View className="min-w-0 flex-1 gap-0.5">
           <RNText className="font-manrope-bold text-[15px] tabular-nums text-foreground">
-            {item.targetLepPages} LEP pages · {item.pagesPerHour} pages / hour
+            {item.targetLepPages} LEP pages ·{" "}
+            {item.smlTarget ? `${item.smlTarget} SML · ` : ""}
+            {item.pagesPerHour} pages / hour
           </RNText>
           <RNText numberOfLines={1} className="caption">
             {formatDateTime(item.createdAt).shortDateWithYear} –{" "}
@@ -152,8 +177,18 @@ const TargetAndHour = () => {
               <View className="gap-[22px]">
                 <ActiveTarget
                   item={active}
+                  onEdit={() => editFormRef.current?.present()}
                   onDelete={() => handleDeleteTarget(active.id)}
                 />
+                {canUpdateSml && (
+                  <Button
+                    variant="secondary"
+                    size="card"
+                    onPress={() => updateSmlRef.current?.present()}
+                  >
+                    <Text>Update old SML logs</Text>
+                  </Button>
+                )}
                 {previous.length > 0 && (
                   <SectionCaption>Previous</SectionCaption>
                 )}
@@ -181,6 +216,12 @@ const TargetAndHour = () => {
       </Screen>
 
       <TargetAndHourForm ref={targetAndHourFormRef} />
+      {active && (
+        <TargetAndHourForm key={active.id} ref={editFormRef} target={active} />
+      )}
+      {canUpdateSml && (
+        <UpdateSmlLogsSheet ref={updateSmlRef} smlPages={smlPages} />
+      )}
     </>
   );
 };

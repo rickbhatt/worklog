@@ -30,7 +30,7 @@ const REQUIRED_COLUMNS = [
   { name: "Date", hint: "yyyy-mm-dd" },
   { name: "JID", hint: "Journal ID" },
   { name: "AID", hint: "Article ID" },
-  { name: "Pages", hint: "Number of pages. For sml pages = 15; for nd-sml pages = 0" },
+  { name: "Pages", hint: "Number of pages. For sml pages = LEP target ÷ SML target, rounded; for nd-sml pages = 0" },
   { name: "File type", hint: "manual/nd-sml/sml" },
   { name: "Minutes", hint: "Time taken in minutes; for nd-sml time = 0" },
   { name: "Compensated file", hint: "yes/no (optional)" },

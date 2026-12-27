@@ -7,7 +7,11 @@ import {
 } from "@/components/journal-id-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { ToggleChip } from "@/components/ui/toggle-chip";
-import { pagesLeft, SML_PAGES } from "@/lib/split-file";
+import { getLatestTargetHour } from "@/db/queries/fileworklog.queries";
+import { useDb } from "@/hooks/useDb";
+import { useLiveData } from "@/hooks/useLiveData";
+import { getSmlPages, pagesLeft } from "@/lib/split-file";
+import { snackbar } from "@/lib/snackbar";
 import { getCurrentDate } from "@/lib/utils";
 import React from "react";
 import { Text, View } from "react-native";
@@ -36,6 +40,10 @@ const FileWorklogForm = ({
 
   const keyboard = useKeyboardState();
 
+  // what one whole SML file counts as under the active target
+  const { data: targetData } = useLiveData(getLatestTargetHour(useDb()));
+  const smlPages = getSmlPages(targetData[0]);
+
   const isSplit = !!value.isSplit;
   const left = pagesLeft(
     value.totalPages,
@@ -49,30 +57,45 @@ const FileWorklogForm = ({
       return {
         ...prev,
         isSplit: split,
-        totalPages: split && prev.isSml === 1 ? SML_PAGES : undefined,
-        // an unsplit SML file is always the full page count
-        lepPages: !split && prev.isSml === 1 ? SML_PAGES : prev.lepPages,
+        totalPages: undefined,
+        // only older SML logs can still be split; an unsplit SML file is always the full page count
+        lepPages: !split && prev.isSml === 1 ? smlPages : prev.lepPages,
       };
     });
 
   const handleInputChange = (field: FieldName, rawValue: string | number) => {
     if (field === "isSml") {
       const smlValue = Number(rawValue);
+      if (smlValue === value.isSml) return;
+
+      if (smlValue === 1) {
+        // the file's other days would be left behind as parts of an SML file
+        if (otherParts.length > 0) {
+          snackbar.error("Only manual files can be split over several days");
+          return;
+        }
+        onChange((prev) => ({
+          ...prev,
+          isSml: 1,
+          isSplit: false,
+          totalPages: undefined,
+          lepPages: smlPages,
+        }));
+        return;
+      }
 
       onChange((prev) => ({
         ...prev,
-        isSml: smlValue,
-        ...(prev.isSplit
-          ? { totalPages: smlValue === 1 ? SML_PAGES : undefined }
-          : { lepPages: smlValue === 1 ? SML_PAGES : undefined }),
-        isND: smlValue === 0 ? 0 : prev.isND,
+        isSml: 0,
+        isND: 0,
+        lepPages: prev.isSplit ? prev.lepPages : undefined,
       }));
     } else if (field === "isND") {
       const ndValue = Number(rawValue);
       onChange((prev) => ({
         ...prev,
         isND: ndValue,
-        lepPages: ndValue === 1 ? 0 : SML_PAGES,
+        lepPages: ndValue === 1 ? 0 : smlPages,
         timeTaken: ndValue === 1 ? 0 : prev.timeTaken,
       }));
     } else if (field === "isQcFile") {
@@ -131,7 +154,7 @@ const FileWorklogForm = ({
             name="articleId"
             inputMode="numeric"
             maxLength={5}
-            placeholder="2345"
+            placeholder="23456"
             value={value.articleId}
             onChange={handleInputChange}
             rowMode
@@ -213,8 +236,9 @@ const FileWorklogForm = ({
           </View>
         )}
 
-        {/* A file with other days logged stays split; ND has no pages to split. */}
-        {otherParts.length === 0 && value.isND !== 1 && (
+        {/* Only manual files can be split (an older split SML log can be unsplit).
+            A file with other days logged stays split. */}
+        {otherParts.length === 0 && (value.isSml !== 1 || isSplit) && (
           <View className="flex-row">
             <ToggleChip
               label="Continues another day"

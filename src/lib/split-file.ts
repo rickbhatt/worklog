@@ -1,5 +1,19 @@
-/** Pages in an SML file. */
-export const SML_PAGES = 15;
+/** Pages an SML file counts as while the target has no SML target. */
+export const DEFAULT_SML_PAGES = 15;
+
+/** LEP pages one SML file counts as: the LEP target shared over the SML
+ * target, to the nearest whole page. */
+export const getSmlPages = (
+  target?: {
+    targetLepPages?: number | string | null;
+    smlTarget?: number | string | null;
+  } | null,
+) => {
+  const pages = Number(target?.targetLepPages) / Number(target?.smlTarget);
+  return Number.isFinite(pages) && pages > 0
+    ? Math.max(Math.round(pages), 1)
+    : DEFAULT_SML_PAGES;
+};
 
 /**
  * A file worked on over several days is saved as one log per day. The parts

@@ -1,6 +1,7 @@
 import { fileLogs, targetInfo } from "@/db/models/log.schema";
 import { saveJournalIds } from "@/db/mutations/journal.mutations";
-import { pagesLeft, SML_PAGES } from "@/lib/split-file";
+import { isOldSmlLog } from "@/db/queries/fileworklog.queries";
+import { pagesLeft } from "@/lib/split-file";
 import { formatDateTime } from "@/lib/utils";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
@@ -55,6 +56,8 @@ export const normalizeJournalId = (journalId: string) =>
   journalId.trim().toUpperCase();
 export const normalizeArticleId = (articleId: string) => articleId.trim();
 
+const SML_SPLIT_MESSAGE = "Only manual files can be split over several days";
+
 const fileKey = (journalId: string, articleId: string) =>
   `${normalizeJournalId(journalId)}-${normalizeArticleId(articleId)}`;
 
@@ -105,12 +108,17 @@ export const createFileLog = async (
     const parts = getLogsOfFile(db, journalId, articleId);
 
     const sameDay = parts.find((p) => p.workedAt === logData.workedAt);
-    // Nothing to continue: ND files have no pages, and an SML file may be done.
+    // Nothing to continue: ND files have no pages, and an SML file is
+    // whole unless it was split.
+    // An SML log can't be another day of a manual file either.
     const finished =
       logData.isND === 1 ||
+      (logData.isSml === 1 && parts.some((p) => p.isSml !== 1)) ||
       parts.some((p) => p.isND === 1) ||
       (parts[0]?.isSml === 1 &&
-        pagesLeft(SML_PAGES, ...parts.map((p) => p.lepPages)) <= 0);
+        (parts[0].totalPages === null ||
+          pagesLeft(parts[0].totalPages, ...parts.map((p) => p.lepPages)) <=
+            0));
     const blocking = sameDay ?? (finished ? parts.at(-1) : undefined);
     if (blocking) {
       throw new DuplicateFileLogError(journalId, articleId, blocking.workedAt);
@@ -127,6 +135,10 @@ export const createFileLog = async (
     }
 
     const isSplit = parts.length > 0 || logData.totalPages != null;
+    // SML files split before this rule can still be continued.
+    if (isSplit && logData.isSml === 1 && parts.length === 0) {
+      throw new SplitFileError(SML_SPLIT_MESSAGE);
+    }
     const totalPages = isSplit ? Number(logData.totalPages ?? 0) : null;
     if (totalPages !== null) {
       assertPagesFit(totalPages, Number(logData.lepPages), parts);
@@ -243,6 +255,11 @@ export const updateFileLogById = async ({
     const nextTotal =
       data.totalPages === undefined ? current.totalPages : data.totalPages;
     const isSplit = nextTotal !== null || otherParts.length > 0;
+    // SML files split before this rule can still be edited.
+    const wasSplitSml = current.isSml === 1 && current.totalPages !== null;
+    if (isSplit && (data.isSml ?? current.isSml) === 1 && !wasSplitSml) {
+      throw new SplitFileError(SML_SPLIT_MESSAGE);
+    }
     const totalPages = isSplit ? Number(nextTotal ?? 0) : null;
     if (totalPages !== null) {
       assertPagesFit(
@@ -301,6 +318,26 @@ export const updateFileLogById = async ({
   }
 };
 
+/** Gives old SML logs from startDate on a new page count. Returns how many changed. */
+export const updateOldSmlLogs = async (
+  db: Db,
+  startDate: string,
+  lepPages: number,
+) => {
+  try {
+    const rows = await db
+      .update(fileLogs)
+      .set({ lepPages, updatedAt: new Date().toISOString() })
+      .where(isOldSmlLog(startDate))
+      .returning({ id: fileLogs.id });
+
+    return rows.length;
+  } catch (error) {
+    console.error("[updateOldSmlLogs] failed", error);
+    throw error;
+  }
+};
+
 export const createTargetInfo = async (db: Db, data: TargetInfoCreateType) => {
   try {
     const id = Crypto.randomUUID();
@@ -320,6 +357,28 @@ export const createTargetInfo = async (db: Db, data: TargetInfoCreateType) => {
     return row;
   } catch (error) {
     console.error("[createTargetInfo] failed", error);
+    throw error;
+  }
+};
+
+export const updateTargetInfoById = async (
+  db: Db,
+  id: string,
+  data: TargetInfoCreateType,
+) => {
+  try {
+    const [row] = await db
+      .update(targetInfo)
+      .set({ ...data, updatedAt: new Date().toISOString() })
+      .where(eq(targetInfo.id, id))
+      .returning({
+        id: targetInfo.id,
+      });
+    if (!row) throw new Error("This target no longer exists");
+
+    return row;
+  } catch (error) {
+    console.error("[updateTargetInfoById] failed", error);
     throw error;
   }
 };

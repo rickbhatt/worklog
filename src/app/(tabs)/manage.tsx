@@ -59,7 +59,7 @@ const Manage = () => {
             title="Target and hours"
             subtitle={
               target
-                ? `${target.targetLepPages} LEP pages · ${target.pagesPerHour} pages / hour`
+                ? `${target.targetLepPages} LEP pages · ${target.smlTarget ? `${target.smlTarget} SML · ` : ""}${target.pagesPerHour} pages / hour`
                 : targetLoading
                   ? "Loading…"
                   : "No target set yet"
