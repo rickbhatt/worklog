@@ -20,10 +20,10 @@ const TABS: Record<string, { label: string; icon: LucideIcon }> = {
   manage: { label: "Manage", icon: LayoutGrid },
 };
 
-export const TAB_BAR_HEIGHT = 68;
+const TAB_BAR_HEIGHT = 68;
 
 /** Distance of the floating bar from the bottom of the screen. */
-export const useTabBarBottom = () => Math.max(useSafeAreaInsets().bottom, 24);
+const useTabBarBottom = () => Math.max(useSafeAreaInsets().bottom, 24);
 
 /** Space content should leave at the bottom so the floating bar doesn't cover it. */
 export const useTabBarClearance = () => TAB_BAR_HEIGHT + useTabBarBottom() + 24;

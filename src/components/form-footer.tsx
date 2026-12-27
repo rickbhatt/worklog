@@ -7,17 +7,12 @@ import {
 } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const BUTTON_HEIGHT = 56;
-
 /** Distance from the bottom of the screen to the button, keyboard included. */
 const useFooterPadding = () => {
   const { bottom } = useSafeAreaInsets();
   const keyboard = useKeyboardState();
   return keyboard.isVisible ? 12 : Math.max(bottom, 24);
 };
-
-/** How far up the save button reaches, so the snackbar can sit above it. */
-export const useFormFooterTop = () => useFooterPadding() + BUTTON_HEIGHT;
 
 /** Save button fixed to the bottom of a form; it rises with the keyboard. */
 const FormFooter = ({

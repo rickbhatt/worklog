@@ -1,5 +1,3 @@
-import { useFormFooterTop } from "@/components/form-footer";
-import { TAB_BAR_HEIGHT, useTabBarBottom } from "@/components/tab-bar";
 import { Icon } from "@/components/ui/icon";
 import {
   hideSnackbar,
@@ -8,7 +6,6 @@ import {
   useSnackbar,
 } from "@/lib/snackbar";
 import { cn } from "@/lib/utils";
-import { useSegments } from "expo-router";
 import {
   Check,
   CircleAlert,
@@ -17,7 +14,6 @@ import {
 } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useKeyboardState } from "react-native-keyboard-controller";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -29,7 +25,8 @@ const DURATION_MS = 5000;
 const FADE_MS = 180;
 /** How far it slides while fading in and out. */
 const SLIDE = 25;
-const GAP = 12;
+/** Space below the status bar. */
+const GAP = 8;
 
 const TYPES: Record<
   SnackbarType,
@@ -48,23 +45,8 @@ const TYPES: Record<
   info: { icon: Info, badge: "bg-snack-info", fill: "bg-snack-info-soft" },
 };
 
-/** Keeps the snackbar clear of the tab bar, a form's save button and the keyboard. */
-const useBottomOffset = () => {
-  const { bottom } = useSafeAreaInsets();
-  const tabBarBottom = useTabBarBottom();
-  const formFooterTop = useFormFooterTop();
-  const [root] = useSegments();
-  const keyboard = useKeyboardState();
-
-  const keyboardHeight = keyboard.isVisible ? keyboard.height : 0;
-  if (root === "work-log") return keyboardHeight + formFooterTop + GAP;
-  if (keyboardHeight) return keyboardHeight + GAP;
-  if (root === "(tabs)") return tabBarBottom + TAB_BAR_HEIGHT + GAP;
-  return bottom + 16;
-};
-
 /**
- * Shows the current snackbar for 5 seconds or until tapped. Mount once.
+ * Shows the current snackbar at the top of the screen for 5 seconds or until tapped. Mount once.
  *
  * It stays mounted while it fades out and a timer then removes it. Reanimated's
  * `exiting` could leave a dead copy on screen when a screen or the keyboard
@@ -97,7 +79,7 @@ const Snackbar = ({
   data: SnackbarData;
   leaving: boolean;
 }) => {
-  const offset = useBottomOffset();
+  const { top } = useSafeAreaInsets();
   const visible = useSharedValue(0);
 
   useEffect(() => {
@@ -106,7 +88,7 @@ const Snackbar = ({
 
   const fadeStyle = useAnimatedStyle(() => ({
     opacity: visible.get(),
-    transform: [{ translateY: (1 - visible.get()) * SLIDE }],
+    transform: [{ translateY: (visible.get() - 1) * SLIDE }],
   }));
 
   const { icon, badge, fill } = TYPES[data.type];
@@ -115,7 +97,7 @@ const Snackbar = ({
     <Animated.View
       pointerEvents={leaving ? "none" : "box-none"}
       className="absolute left-3 right-3"
-      style={[{ bottom: offset }, fadeStyle]}
+      style={[{ top: top + GAP }, fadeStyle]}
     >
       <Pressable
         onPress={() => hideSnackbar(data.id)}

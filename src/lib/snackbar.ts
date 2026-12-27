@@ -16,7 +16,7 @@ const set = (next: SnackbarData | null) => {
 const show = (type: SnackbarType) => (message: string) =>
   set({ id: nextId++, type, message });
 
-/** Shows a message at the bottom of the screen, replacing the one that's up. */
+/** Shows a message at the top of the screen, replacing the one that's up. */
 export const snackbar = {
   success: show("success"),
   error: show("error"),
