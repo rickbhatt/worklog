@@ -28,7 +28,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: getAppName(),
   slug: "worklog",
-  version: "3.0.0",
+  version: "3.1.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "worklog",
