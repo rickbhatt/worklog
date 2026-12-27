@@ -9,7 +9,7 @@
       "distribution": "internal",
       "channel": "dev",
       "env": {
-        "APP_VARIANT": "dev"
+        "APP_VARIANT": "development"
       }
     },
     "preview": {
