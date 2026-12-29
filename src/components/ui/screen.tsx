@@ -1,21 +1,24 @@
+import { useTopInset } from "@/hooks/useTopInset";
 import { cn } from "@/lib/utils";
 import React from "react";
 import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/** Screen shell: background, top safe-area padding and an optional header. */
+/**
+ * Screen shell: background and an optional header. A header (ScreenHeader) pads
+ * itself for the status bar; without one, the screen does it.
+ */
 export const Screen = ({
   children,
   header,
   className,
-  safeTop = true,
+  safeTop = !header,
 }: {
   children: React.ReactNode;
   header?: React.ReactNode;
   className?: string;
   safeTop?: boolean;
 }) => {
-  const { top } = useSafeAreaInsets();
+  const top = useTopInset();
 
   return (
     <View

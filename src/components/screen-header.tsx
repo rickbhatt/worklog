@@ -1,5 +1,6 @@
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/pressable";
+import { useTopInset } from "@/hooks/useTopInset";
 import { cn } from "@/lib/utils";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -37,7 +38,7 @@ export const HeaderButton = ({
 
 /**
  * Pushed-screen header: back button, then the title, vertically centred, and
- * an optional element on the right.
+ * an optional element on the right. Leaves room for the status bar.
  */
 const ScreenHeader = ({
   title,
@@ -45,9 +46,13 @@ const ScreenHeader = ({
   right,
 }: ScreenHeaderProps) => {
   const router = useRouter();
+  const top = useTopInset();
 
   return (
-    <View className="flex-row items-center gap-3.5 px-5 pb-3 pt-4">
+    <View
+      className="flex-row items-center gap-3.5 px-5 pb-3"
+      style={{ paddingTop: top + 16 }}
+    >
       {backButtonVisible && (
         <HeaderButton
           icon={ChevronLeft}
