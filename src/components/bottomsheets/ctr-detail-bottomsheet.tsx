@@ -1,8 +1,9 @@
 import AlertDialogBox from "@/components/alert-dialogbox";
 import FormInput from "@/components/form-input";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { useSheetStyles } from "@/components/ui/sheet";
+import { IconButton } from "@/components/ui/icon-button";
+import { DetailRow, ListGroup } from "@/components/ui/list-group";
+import { sheetStyles } from "@/components/ui/sheet";
 import { Text as UIText } from "@/components/ui/text";
 import {
   deleteCtrLogById,
@@ -16,7 +17,7 @@ import { Pencil, Trash2 } from "lucide-react-native";
 
 import { RefObject, useState } from "react";
 import { Text, View } from "react-native";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 import { CtrLogsSelectType } from "type";
 
 /**
@@ -36,8 +37,6 @@ const CtrDetailBottomsheet = ({
 
   const db = useDb();
 
-  const sheetStyles = useSheetStyles();
-
   const date = formatDateTime(ctr.workedAt).shortDateWithYear;
 
   const resetEdit = () => {
@@ -54,14 +53,14 @@ const CtrDetailBottomsheet = ({
     try {
       await updateCtrLogDate(db, ctr.id, workedAt);
       ref.current?.close();
-      toast.success("CTR updated successfully");
+      snackbar.success("CTR updated successfully");
     } catch (error) {
       if (error instanceof DuplicateCtrLogError) {
-        toast.error(error.message);
+        snackbar.error(error.message);
         return;
       }
       console.error("Failed to update CTR log", error);
-      toast.error("Failed to update CTR");
+      snackbar.error("Failed to update CTR");
     }
   };
 
@@ -75,10 +74,10 @@ const CtrDetailBottomsheet = ({
     try {
       await deleteCtrLogById(db, ctr.id);
       setIsAlertDialogOpen(false);
-      toast.success(`CTR for ${date} deleted successfully`);
+      snackbar.success(`CTR for ${date} deleted successfully`);
     } catch (error) {
       console.error("Failed to delete CTR log", error);
-      toast.error("Failed to delete CTR");
+      snackbar.error("Failed to delete CTR");
     }
   };
 
@@ -96,36 +95,23 @@ const CtrDetailBottomsheet = ({
         <BottomSheetView className="flex-col gap-5 px-5 pb-safe-offset-6 pt-2">
           {/* Header */}
           <View className="flex-row items-center justify-between gap-3">
-            <Text numberOfLines={1} className="title-pushed flex-1 text-[22px]">
+            <Text numberOfLines={1} className="title-sheet flex-1">
               CTR analysis
             </Text>
             {!isEditing && (
-              <View className="flex-row gap-2">
-                <Button
-                  variant="secondary"
-                  size="icon"
+              <View className="flex-row gap-2.5">
+                <IconButton
+                  icon={Trash2}
+                  tone="delete"
+                  label="Delete CTR"
                   onPress={handleDelete}
-                  accessibilityLabel="Delete CTR"
-                >
-                  <Icon
-                    as={Trash2}
-                    size={18}
-                    strokeWidth={1.8}
-                    className="text-accent"
-                  />
-                </Button>
-                <Button
-                  size="icon"
+                />
+                <IconButton
+                  icon={Pencil}
+                  tone="primary"
+                  label="Edit CTR"
                   onPress={() => setIsEditing(true)}
-                  accessibilityLabel="Edit CTR"
-                >
-                  <Icon
-                    as={Pencil}
-                    size={18}
-                    strokeWidth={1.8}
-                    className="text-on-accent"
-                  />
-                </Button>
+                />
               </View>
             )}
           </View>
@@ -142,26 +128,28 @@ const CtrDetailBottomsheet = ({
                 inputType="date"
                 maxDate={new Date(getCurrentDate())}
               />
-              <View className="flex-row gap-3">
+              <View className="flex-row gap-3.5 pr-[3px]">
                 <Button
-                  variant="secondary"
-                  className="flex-1"
+                  variant="tertiary"
+                  size="pair"
+                  className="flex-1 basis-0"
                   onPress={resetEdit}
                 >
                   <UIText>Cancel</UIText>
                 </Button>
-                <Button className="flex-1" onPress={handleSave}>
+                <Button
+                  size="pair"
+                  className="flex-1 basis-0"
+                  onPress={handleSave}
+                >
                   <UIText>Save</UIText>
                 </Button>
               </View>
             </>
           ) : (
-            <View className="flex-row items-center justify-between overflow-hidden rounded-[18px] border border-line bg-raised px-4 py-3">
-              <Text className="font-inter text-sm text-muted">Worked on</Text>
-              <Text className="font-inter-semibold text-sm tabular-nums text-foreground">
-                {date}
-              </Text>
-            </View>
+            <ListGroup>
+              <DetailRow label="Worked on" value={date} />
+            </ListGroup>
           )}
         </BottomSheetView>
       </BottomSheetModal>
@@ -172,6 +160,7 @@ const CtrDetailBottomsheet = ({
         description="Deleting this CTR cannot be undone"
         cancelText="Cancel"
         actionText="Delete"
+        destructive
         onAction={handleConfirmDelete}
       />
     </>

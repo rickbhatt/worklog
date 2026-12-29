@@ -1,6 +1,6 @@
 import AttendanceOverrideBottomsheet from "@/components/bottomsheets/attendance-override-bottomsheet";
 import { PressableScale } from "@/components/ui/pressable";
-import { useTheme } from "@/theme/theme-provider";
+import { COLORS } from "@/theme/tokens";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import * as Haptics from "expo-haptics";
 import { useCallback, useRef } from "react";
@@ -13,13 +13,13 @@ type AttendanceIndicatorProps = {
   type: AttendanceType;
   /** ISO date; when set the box is pressable and opens the override sheet. */
   date?: string;
-  /** Box size; 28 in the calendar, 14 in the legend. */
+  /** Box size; 28 in the calendar, 16 in the legend. */
   size?: number;
 };
 
 /**
- * Attendance box. Full = solid accent; half = diagonal half accent fill with
- * an accent border; absent = solid muted border; empty = no data / future.
+ * Attendance box. Full = green; half = green in one diagonal half; absent =
+ * white; all with an ink outline. Empty = no data / future.
  * (No dashed borders: Android doesn't redraw a view whose borderStyle
  * changes, so a dashed box stayed dashed after an attendance override.)
  */
@@ -28,7 +28,6 @@ const AttendanceIndicator = ({
   date,
   size = 28,
 }: AttendanceIndicatorProps) => {
-  const { colors } = useTheme();
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
 
   const handlePress = useCallback(() => {
@@ -36,52 +35,32 @@ const AttendanceIndicator = ({
     bottomSheetModalRef.current?.present();
   }, []);
 
-  const radius = size >= 20 ? 8 : 4;
+  const radius = size >= 20 ? 9 : 5;
   const box = { width: size, height: size, borderRadius: radius };
 
-  let indicator: React.ReactNode;
-
-  switch (type) {
-    case "full":
-      indicator = <View style={[box, { backgroundColor: colors.accent }]} />;
-      break;
-
-    case "half":
-      indicator = (
-        <View
-          style={[
-            box,
-            {
-              borderWidth: 1.5,
-              borderColor: colors.accent,
-              overflow: "hidden",
-            },
-          ]}
-        >
+  const indicator =
+    type === "empty" ? (
+      <View style={box} />
+    ) : (
+      <View
+        className="overflow-hidden border-[1.5px] border-ink"
+        style={[
+          box,
+          {
+            backgroundColor: type === "full" ? COLORS.success : COLORS.surface,
+          },
+        ]}
+      >
+        {type === "half" && (
           <Svg width={size} height={size}>
-            <Polygon points={`0,0 ${size},0 0,${size}`} fill={colors.accent} />
+            <Polygon
+              points={`0,0 ${size},0 0,${size}`}
+              fill={COLORS.success}
+            />
           </Svg>
-        </View>
-      );
-      break;
-
-    case "absent":
-      indicator = (
-        <View
-          style={[
-            box,
-            {
-              borderWidth: 1.5,
-              borderColor: colors.muted,
-            },
-          ]}
-        />
-      );
-      break;
-
-    default:
-      indicator = <View style={box} />;
-  }
+        )}
+      </View>
+    );
 
   // legend swatch / future day (no date) — not pressable
   if (!date) {

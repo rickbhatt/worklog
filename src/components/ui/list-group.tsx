@@ -2,70 +2,62 @@ import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/pressable";
 import { cn } from "@/lib/utils";
+import { hardShadow } from "@/theme/tokens";
 import * as Haptics from "expo-haptics";
 import { ChevronRight, type LucideIcon } from "lucide-react-native";
 import React from "react";
 import { Text, View } from "react-native";
 
-export type TileTone = "accent" | "success" | "warning" | "raised";
+export type TileTone = "sml" | "mnl" | "violet" | "warning" | "success";
 
-const TILE_TONES: Record<TileTone, { bg: string; icon: string }> = {
-  accent: { bg: "bg-accent-soft", icon: "text-accent" },
-  success: { bg: "bg-success-soft", icon: "text-success" },
-  warning: { bg: "bg-warning-soft", icon: "text-warning" },
-  raised: { bg: "bg-raised", icon: "text-muted" },
+const TILE_TONES: Record<TileTone, string> = {
+  sml: "bg-sml",
+  mnl: "bg-mnl",
+  violet: "bg-violet",
+  warning: "bg-warning",
+  success: "bg-success",
 };
 
-/** Rounded square holding an icon (rows, cards). */
+/** Bright rounded square holding an icon. `lg` is the one on status screens. */
 export const IconTile = ({
   icon,
-  tone = "raised",
-  size = 40,
-  iconSize = 18,
-  className,
+  tone,
+  size = "sm",
 }: {
   icon: LucideIcon;
-  tone?: TileTone;
-  size?: number;
-  iconSize?: number;
-  className?: string;
+  tone: TileTone;
+  size?: "sm" | "lg";
 }) => (
   <View
     className={cn(
-      "items-center justify-center rounded-xl",
-      TILE_TONES[tone].bg,
-      className,
+      "items-center justify-center border-ink",
+      size === "lg"
+        ? "h-[76px] w-[76px] rounded-[24px] border-2"
+        : "h-10 w-10 rounded-[13px] border-[1.5px]",
+      TILE_TONES[tone],
     )}
-    style={{ width: size, height: size }}
+    style={size === "lg" && { boxShadow: hardShadow("bold") }}
   >
     <Icon
       as={icon}
-      size={iconSize}
-      strokeWidth={1.8}
-      className={TILE_TONES[tone].icon}
+      size={size === "lg" ? 36 : 19}
+      strokeWidth={2}
+      className={tone === "violet" ? "text-white" : "text-foreground"}
     />
   </View>
 );
 
-/** Small muted caption above a group ("Goals", "Data", …). */
-export const SectionCaption = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => (
+/** Small heading above a group ("Account & backup", "Previous", …). */
+export const SectionCaption = ({ children }: { children: React.ReactNode }) => (
   <Text
-    className={cn(
-      "px-1 font-inter-semibold text-xs uppercase tracking-[0.6px] text-muted",
-      className,
-    )}
+    accessibilityRole="header"
+    className="px-1 font-manrope-extrabold text-sm text-foreground"
   >
     {children}
   </Text>
 );
 
-/** One card holding rows separated by 1px dividers. */
+/** One card holding rows separated by hairlines. */
 export const ListGroup = ({
   children,
   className,
@@ -75,9 +67,12 @@ export const ListGroup = ({
 }) => {
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
-    <Card className={cn("overflow-hidden rounded-[18px]", className)}>
+    <Card className={cn("overflow-hidden", className)}>
       {rows.map((row, index) => (
-        <View key={index} className={cn(index > 0 && "border-t border-line")}>
+        <View
+          key={index}
+          className={index > 0 ? "border-t-[1.5px] border-line" : undefined}
+        >
           {row}
         </View>
       ))}
@@ -85,44 +80,70 @@ export const ListGroup = ({
   );
 };
 
-/** Row with icon tile, title, subtitle and chevron. */
+/** Chevron at the end of a tappable row. */
+export const RowChevron = () => (
+  <Icon
+    as={ChevronRight}
+    size={16}
+    strokeWidth={2.4}
+    className="text-foreground"
+  />
+);
+
+/** Row with icon tile, title, subtitle and chevron. Pressing it opens a screen. */
 export const ListRow = ({
   icon,
-  tone = "accent",
+  tone,
   title,
   subtitle,
   onPress,
-  right,
 }: {
   icon: LucideIcon;
-  tone?: TileTone;
+  tone: TileTone;
   title: string;
   subtitle?: string;
   onPress?: () => void;
-  right?: React.ReactNode;
 }) => (
   <PressableScale
     onPress={() => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onPress?.();
     }}
+    afterPress={onPress}
     accessibilityRole="button"
     accessibilityLabel={title}
-    className="min-h-[68px] flex-row items-center gap-3 px-3.5 py-3"
+    className="min-h-[70px] flex-row items-center gap-3 px-3.5 py-3"
   >
     <IconTile icon={icon} tone={tone} />
     <View className="min-w-0 flex-1 gap-0.5">
-      <Text className="font-inter-semibold text-[15px] text-foreground">
+      <Text className="font-manrope-bold text-[15px] text-foreground">
         {title}
       </Text>
       {subtitle ? (
-        <Text numberOfLines={1} className="font-inter text-[13px] text-muted">
+        <Text numberOfLines={1} className="caption">
           {subtitle}
         </Text>
       ) : null}
     </View>
-    {right ?? (
-      <Icon as={ChevronRight} size={16} strokeWidth={2} className="text-muted" />
-    )}
+    <RowChevron />
   </PressableScale>
+);
+
+/** Label on the left, value on the right. */
+export const DetailRow = ({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string;
+}) => (
+  <View className="min-h-[50px] flex-row items-center justify-between gap-4 px-4 py-2">
+    <Text className="font-manrope-semibold text-sm text-muted">{label}</Text>
+    <Text
+      numberOfLines={1}
+      ellipsizeMode="middle"
+      className="shrink font-manrope-extrabold text-[15px] tabular-nums text-foreground"
+    >
+      {value}
+    </Text>
+  </View>
 );

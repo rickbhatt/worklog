@@ -141,6 +141,13 @@
       "when": 1798097574710,
       "tag": "0019_empty_naoko",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798359550692,
+      "tag": "0020_sml_target",
+      "breakpoints": true
     }
   ]
 }

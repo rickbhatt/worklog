@@ -2,7 +2,7 @@ import AlertDialogBox from "@/components/alert-dialogbox";
 import TabBar from "@/components/tab-bar";
 import { checkTargetInfoExists } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
-import { useTheme } from "@/theme/theme-provider";
+import { COLORS } from "@/theme/tokens";
 import { Tabs, useRouter } from "expo-router";
 import { useState } from "react";
 
@@ -13,45 +13,29 @@ const TabsLayout = () => {
 
   const db = useDb();
 
-  const { colors } = useTheme();
+  // A log needs a target to be measured against.
+  const handleCreate = async () => {
+    const latestTargetInfo = await checkTargetInfoExists(db);
+    if (!latestTargetInfo) {
+      setIsTargetAlertOpen(true);
+    } else {
+      router.push("/work-log/create");
+    }
+  };
 
   return (
     <>
       <Tabs
-        tabBar={(props) => <TabBar {...props} />}
+        tabBar={(props) => <TabBar {...props} onCreate={handleCreate} />}
         screenOptions={{
           // Tab screens render their own title (see TabTitle).
           headerShown: false,
-          sceneStyle: { backgroundColor: colors.bg },
+          sceneStyle: { backgroundColor: COLORS.bg },
         }}
       >
         <Tabs.Screen name="index" options={{ title: "History" }} />
-        <Tabs.Screen
-          name="dummy-create-work-log"
-          listeners={() => ({
-            tabPress: async (e) => {
-              e.preventDefault();
-              let latestTargetInfo = await checkTargetInfoExists(db);
-              if (!latestTargetInfo) {
-                setIsTargetAlertOpen(true);
-              } else {
-                router.push("/work-log/create");
-              }
-            },
-          })}
-          options={{ title: "New log" }}
-        />
         <Tabs.Screen name="insights" options={{ title: "Insights" }} />
-        <Tabs.Screen
-          name="dummy-settings"
-          listeners={() => ({
-            tabPress: (e) => {
-              e.preventDefault();
-              router.push("/settings");
-            },
-          })}
-          options={{ title: "Settings" }}
-        />
+        <Tabs.Screen name="manage" options={{ title: "Manage" }} />
       </Tabs>
       <AlertDialogBox
         open={isTargetAlertOpen}

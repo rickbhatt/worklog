@@ -128,6 +128,8 @@ export interface AlertDialogBoxProps {
   description?: string;
   cancelText?: string;
   actionText?: string;
+  /** The action deletes something: solid red instead of yellow. */
+  destructive?: boolean;
   onAction?: () => void;
 }
 

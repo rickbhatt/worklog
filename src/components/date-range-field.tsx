@@ -1,7 +1,6 @@
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/pressable";
 import { cn, formatDateTime } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { ArrowRight, Calendar } from "lucide-react-native";
 import React, { useState } from "react";
@@ -26,7 +25,6 @@ const DateRangeField = ({
   maxDate?: Date;
   onChange: (field: Field, value: string) => void;
 }) => {
-  const { shadows } = useTheme();
   const [openField, setOpenField] = useState<Field | null>(null);
 
   const Half = ({ field, value }: { field: Field; value?: string }) => (
@@ -36,21 +34,18 @@ const DateRangeField = ({
       accessibilityLabel={`${field === "start" ? "From" : "To"} date, ${value ?? "not set"}`}
       className="h-full flex-1 items-center justify-center"
     >
-      {/* centred block, so the arrow sits evenly between From and To */}
-      <View className="gap-0.5">
-        <Text className="font-inter text-[11px] text-muted">
-          {field === "start" ? "From" : "To"}
-        </Text>
-        <Text
-          numberOfLines={1}
-          className={cn(
-            "font-inter-semibold text-[15px]",
-            value ? "text-foreground" : "text-muted",
-          )}
-        >
-          {value ? formatDateTime(value).shortDateWithYear : "Select date"}
-        </Text>
-      </View>
+      <Text className="font-manrope-semibold text-xs text-muted">
+        {field === "start" ? "From" : "To"}
+      </Text>
+      <Text
+        numberOfLines={1}
+        className={cn(
+          "font-manrope-extrabold text-[15px]",
+          value ? "text-foreground" : "text-placeholder",
+        )}
+      >
+        {value ? formatDateTime(value).shortDateWithYear : "Select date"}
+      </Text>
     </PressableScale>
   );
 
@@ -59,13 +54,20 @@ const DateRangeField = ({
   return (
     <View className="form-group">
       {label ? <Text className="form-label">{label}</Text> : null}
-      <View
-        className="h-[60px] flex-row items-center gap-3 rounded-[14px] border border-line bg-surface px-4"
-        style={{ boxShadow: shadows.card }}
-      >
-        <Icon as={Calendar} size={18} strokeWidth={1.8} className="text-accent" />
+      <View className="h-[62px] flex-row items-center gap-2 rounded-[14px] border-[1.5px] border-ink bg-surface px-3.5">
+        <Icon
+          as={Calendar}
+          size={18}
+          strokeWidth={2}
+          className="text-foreground"
+        />
         <Half field="start" value={start} />
-        <Icon as={ArrowRight} size={16} strokeWidth={2} className="text-muted" />
+        <Icon
+          as={ArrowRight}
+          size={17}
+          strokeWidth={2.2}
+          className="text-foreground"
+        />
         <Half field="end" value={end} />
       </View>
 

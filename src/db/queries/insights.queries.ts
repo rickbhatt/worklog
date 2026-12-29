@@ -73,7 +73,7 @@ export const getAttendanceDatesQuery = ({
       type: sql<"full" | "half" | "absent">`
           case
             when ${countedLepPagesSum} >= ${minFullTarget} then 'full'
-            when ${countedLepPagesSum} between ${halfTargetPages} and ${minFullTarget - 1} then 'half'
+            when ${countedLepPagesSum} >= ${halfTargetPages} then 'half'
             else 'absent'
           end
       `,

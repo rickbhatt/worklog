@@ -1,17 +1,15 @@
-import { useTheme } from "@/theme/theme-provider";
+import { COLORS } from "@/theme/tokens";
 import { Stack } from "expo-router";
 import React from "react";
 
 const WorkLogLayout = () => {
-  const { colors } = useTheme();
-
   return (
     <Stack
       screenOptions={{
-        // Screens render their own header (ScreenHeader) over the glow.
+        // Screens render their own header (ScreenHeader).
         headerShown: false,
         animation: "ios_from_right",
-        contentStyle: { backgroundColor: colors.bg },
+        contentStyle: { backgroundColor: COLORS.bg },
       }}
     >
       <Stack.Screen name="create" options={{ title: "Create Log" }} />

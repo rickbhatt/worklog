@@ -21,12 +21,12 @@ function Checkbox({
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        "border-line size-4 shrink-0 rounded-[4px] border shadow-sm shadow-black/5",
+        "border-ink bg-surface size-4 shrink-0 rounded-[5px] border-[1.5px]",
         Platform.select({
-          web: "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive peer cursor-default outline-none transition-shadow focus-visible:ring-[3px] disabled:cursor-not-allowed",
+          web: "peer cursor-default outline-none disabled:cursor-not-allowed",
           native: "overflow-hidden",
         }),
-        props.checked && cn("border-accent", checkedClassName),
+        props.checked && checkedClassName,
         props.disabled && "opacity-50",
         className,
       )}
@@ -43,7 +43,7 @@ function Checkbox({
           as={Check}
           size={12}
           strokeWidth={Platform.OS === "web" ? 2.5 : 3.5}
-          className={cn("text-on-accent", iconClassName)}
+          className={cn("text-foreground", iconClassName)}
         />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

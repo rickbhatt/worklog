@@ -1,5 +1,11 @@
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
+import {
+  FIELD_BORDER,
+  FIELD_BORDER_FOCUSED,
+  FocusRing,
+} from "@/components/ui/focus-ring";
+import { COLORS } from "@/theme/tokens";
+import { useState } from "react";
 import {
   Platform,
   TextInput,
@@ -8,40 +14,56 @@ import {
 } from "react-native";
 
 /**
- * Multi-line field. The background, border, shadow and padding live on a
- * wrapper View (like `Input`): on Android, redrawing a TextInput's own
- * background (e.g. on a light/dark switch) resets its padding.
+ * Multi-line field. The background, border and padding live on a wrapper View
+ * (like `Input`): on Android, redrawing a TextInput's own background resets
+ * its padding.
  */
 function Textarea({
   className,
   multiline = true,
   numberOfLines = Platform.select({ web: 2, native: 8 }), // On web, numberOfLines also determines initial height. On native, it determines the maximum height.
   style,
+  onFocus,
+  onBlur,
   ...props
 }: TextInputProps & React.RefAttributes<TextInput>) {
-  const { colors, shadows } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const border = focused ? FIELD_BORDER_FOCUSED : FIELD_BORDER;
 
   return (
     <View
       className={cn(
-        "min-h-[96px] w-full rounded-[14px] border border-line bg-surface px-5 py-[18px]",
+        "min-h-[74px] w-full rounded-[14px] border-ink bg-surface",
         props.editable === false && "opacity-60",
       )}
-      style={{ boxShadow: shadows.card }}
+      style={{
+        borderWidth: border,
+        paddingHorizontal: 15.5 - border,
+        paddingVertical: 13.5 - border,
+      }}
     >
+      {focused && <FocusRing />}
       <TextInput
         className={cn(
-          "flex-1 p-0 font-inter text-[15px] leading-[22px] text-foreground",
+          "flex-1 p-0 font-manrope-semibold text-[15px] leading-[22px] text-foreground",
           className,
         )}
         style={style}
-        placeholderTextColor={colors.muted}
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
+        placeholderTextColor={COLORS.placeholder}
+        selectionColor={COLORS.accent}
+        cursorColor={COLORS.ink}
         multiline={multiline}
         numberOfLines={numberOfLines}
         textAlignVertical="top"
         {...props}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
       />
     </View>
   );

@@ -1,9 +1,10 @@
-import { useTheme } from "@/theme/theme-provider";
+import { COLORS } from "@/theme/tokens";
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet";
 import React from "react";
+import { StyleSheet } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,24 +26,29 @@ export const SheetBackdrop = (props: BottomSheetBackdropProps) => (
     {...props}
     disappearsOnIndex={-1}
     appearsOnIndex={0}
-    opacity={0.6}
+    opacity={0.5}
+    style={[props.style, styles.backdrop]}
   />
 );
 
-/** Themed sheet chrome: surface background, 28px top radius, barInactive handle. */
-export const useSheetStyles = () => {
-  const { colors } = useTheme();
-  return {
-    backgroundStyle: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: 28,
-      borderTopRightRadius: 28,
-    },
-    handleIndicatorStyle: {
-      backgroundColor: colors.barInactive,
-      width: 40,
-      height: 5,
-    },
-    backdropComponent: SheetBackdrop,
-  };
+/** Sheet chrome: cream with an ink outline, 28px top radius and an ink handle. */
+export const sheetStyles = {
+  backgroundStyle: {
+    backgroundColor: COLORS.bg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderColor: COLORS.ink,
+    borderWidth: 2,
+    borderBottomWidth: 0,
+  },
+  handleIndicatorStyle: {
+    backgroundColor: COLORS.ink,
+    width: 40,
+    height: 5,
+  },
+  backdropComponent: SheetBackdrop,
 };
+
+const styles = StyleSheet.create({
+  backdrop: { backgroundColor: COLORS.ink },
+});

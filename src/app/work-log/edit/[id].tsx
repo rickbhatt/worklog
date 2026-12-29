@@ -8,15 +8,17 @@ import {
 } from "@/db/mutations/fileworklog.mutations";
 import { getFileLogById, getPartsOfLog } from "@/db/queries/fileworklog.queries";
 import { useDb } from "@/hooks/useDb";
+import { isValidArticleId } from "@/lib/utils";
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { toast } from "sonner-native";
+import { snackbar } from "@/lib/snackbar";
 import { FileLogsSelectType, FileWorklogFormData } from "type";
 
 const EditFileLog = () => {
   const { id } = useLocalSearchParams();
 
   const [formData, setFormData] = useState<FileWorklogFormData>({});
+  const [savedArticleId, setSavedArticleId] = useState<string | undefined>();
   const [otherParts, setOtherParts] = useState<FileLogsSelectType[]>([]);
 
   const db = useDb();
@@ -47,15 +49,26 @@ const EditFileLog = () => {
 
       setOtherParts(parts.filter((part) => part.id !== row.id));
 
+      setSavedArticleId(row.articleId);
+
       setFormData(initialData);
     } catch {
-      toast.error("Failed to get log");
+      snackbar.error("Failed to get log");
     }
   };
 
   const handleSubmit = async ({ isSplit, ...data }: FileWorklogFormData) => {
+    // an older log with a shorter ID can still be edited while its ID is unchanged
+    if (
+      data.articleId !== savedArticleId &&
+      !isValidArticleId(data.articleId)
+    ) {
+      snackbar.error("Article ID must be 5 digits");
+      return;
+    }
+
     if (formData.isCompensatedFile && !data.remarks) {
-      toast.error(
+      snackbar.error(
         "Please enter the date of work for compensated file in the remarks field",
       );
       return;
@@ -68,17 +81,18 @@ const EditFileLog = () => {
         data: { ...data, totalPages: isSplit ? (data.totalPages ?? 0) : null },
       });
 
-      toast.success(`Updated ${row?.journalId}-${row?.articleId} successfully`);
+      setSavedArticleId(data.articleId);
+      snackbar.success(`Updated ${row?.journalId}-${row?.articleId} successfully`);
     } catch (error) {
       if (
         error instanceof DuplicateFileLogError ||
         error instanceof SplitFileError
       ) {
-        toast.error(error.message);
+        snackbar.error(error.message);
         return;
       }
       console.error("Failed to submit file log", error);
-      toast.error("Failed to submit file log");
+      snackbar.error("Failed to submit file log");
     }
   };
 

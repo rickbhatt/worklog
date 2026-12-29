@@ -21,6 +21,7 @@ import m0016 from './0016_many_jack_power.sql';
 import m0017 from './0017_grey_cardiac.sql';
 import m0018 from './0018_noisy_husk.sql';
 import m0019 from './0019_empty_naoko.sql';
+import m0020 from './0020_sml_target.sql';
 
   export default {
     journal,
@@ -44,7 +45,8 @@ m0015,
 m0016,
 m0017,
 m0018,
-m0019
+m0019,
+m0020
     }
   }
   

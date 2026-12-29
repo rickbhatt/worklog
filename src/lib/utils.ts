@@ -17,9 +17,8 @@ const twMerge = extendTailwindMerge({
       "font-family": [
         {
           font: [
-            "inter",
-            "inter-medium",
-            "inter-semibold",
+            "manrope-medium",
+            "manrope-semibold",
             "manrope-bold",
             "manrope-extrabold",
           ],
@@ -145,6 +144,10 @@ export const validateForm = <T extends Record<string, unknown>>(
 ) => {
   return requiredFields.find(({ key }) => isEmpty(formData[key]));
 };
+
+/** Article IDs are exactly 5 digits. */
+export const isValidArticleId = (articleId: string | null | undefined) =>
+  /^\d{5}$/.test(articleId?.trim() ?? "");
 
 export const calcTargetPagePercent = ({
   targetLepPages,

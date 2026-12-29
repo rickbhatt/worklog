@@ -50,13 +50,13 @@ const HorzLoader = ({
     >
       <View
         className={cn(
-          "h-1 w-full overflow-hidden rounded-full bg-raised",
+          "h-3.5 w-full overflow-hidden rounded-[7px] border-[1.5px] border-ink bg-surface",
           trackClassName,
         )}
       >
         {trackWidth > 0 ? (
           <Animated.View
-            className={cn("h-full rounded-full bg-accent", indicatorClassName)}
+            className={cn("h-full border-x-[1.5px] border-ink bg-accent", indicatorClassName)}
             style={[{ width: indicatorWidth }, indicatorStyle]}
           />
         ) : null}

@@ -2,6 +2,7 @@ import { Icon } from "@/components/ui/icon";
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { COLORS } from "@/theme/tokens";
 import * as SelectPrimitive from "@rn-primitives/select";
 import {
   Check,
@@ -10,7 +11,7 @@ import {
   ChevronUpIcon,
 } from "lucide-react-native"; // change with expo vector icons
 import * as React from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet } from "react-native";
 import { FadeIn, FadeOut } from "react-native-reanimated";
 import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
 
@@ -33,8 +34,8 @@ function SelectValue({
     <SelectPrimitive.Value
       ref={ref}
       className={cn(
-        "font-inter-semibold text-foreground text-sm line-clamp-1 flex flex-row items-center gap-2",
-        !value && "text-muted",
+        "font-manrope-extrabold text-foreground text-sm line-clamp-1 flex flex-row items-center gap-2",
+        !value && "text-placeholder",
         className,
       )}
       {...props}
@@ -57,10 +58,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       ref={ref}
       className={cn(
-        "border-line bg-surface flex h-11 flex-row items-center justify-between gap-2 rounded-[14px] border px-3.5",
-        Platform.select({
-          web: "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:hover:bg-input/50 w-fit whitespace-nowrap text-sm outline-none transition-[color,box-shadow] focus-visible:ring-[3px] disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        }),
+        "border-ink bg-surface flex h-11 flex-row items-center justify-between gap-2 rounded-[14px] border-[1.5px] px-3.5",
         props.disabled && "opacity-50",
         size === "sm" && "h-8 py-2 sm:py-1.5",
         className,
@@ -71,7 +69,9 @@ function SelectTrigger({
       <Icon
         as={ChevronDown}
         aria-hidden={true}
-        className="text-muted size-4"
+        size={16}
+        strokeWidth={2.2}
+        className="text-foreground"
       />
     </SelectPrimitive.Trigger>
   );
@@ -105,14 +105,14 @@ function SelectContent({
             >
               <SelectPrimitive.Content
                 className={cn(
-                  "bg-surface border-line relative z-50 min-w-[8rem] rounded-2xl border",
+                  "bg-surface border-ink relative z-50 min-w-[8rem] rounded-[18px] border-[1.5px]",
                   Platform.select({
                     web: cn(
                       "animate-in fade-in-0 zoom-in-95 origin-(--radix-select-content-transform-origin) max-h-52 overflow-y-auto overflow-x-hidden",
                       props.side === "bottom" && "slide-in-from-top-2",
                       props.side === "top" && "slide-in-from-bottom-2",
                     ),
-                    native: "p-1",
+                    native: "p-1.5",
                   }),
                   position === "popper" &&
                     Platform.select({
@@ -125,11 +125,11 @@ function SelectContent({
                 )}
                 position={position}
                 {...props}
+                style={{ boxShadow: `0px 6px 0px 0px ${COLORS.menuShadow}` }}
               >
                 <SelectScrollUpButton />
                 <SelectPrimitive.Viewport
                   className={cn(
-                    "p-1",
                     position === "popper" &&
                       cn(
                         "w-full",
@@ -157,7 +157,7 @@ function SelectLabel({
 }: SelectPrimitive.LabelProps & React.RefAttributes<SelectPrimitive.LabelRef>) {
   return (
     <SelectPrimitive.Label
-      className={cn("font-inter-medium text-muted px-2 py-2 text-xs", className)}
+      className={cn("font-manrope-bold text-muted px-2 py-2 text-xs", className)}
       {...props}
     />
   );
@@ -168,24 +168,34 @@ function SelectItem({
   children,
   ...props
 }: SelectPrimitive.ItemProps & React.RefAttributes<SelectPrimitive.ItemRef>) {
+  const { value } = SelectPrimitive.useRootContext();
+  const selected = value?.value === props.value;
   return (
     <SelectPrimitive.Item
       className={cn(
-        "active:bg-raised group relative flex w-full flex-row items-center gap-2 rounded-[10px] py-2.5 pl-2.5 pr-8",
-        Platform.select({
-          web: "focus:bg-raised *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 cursor-default outline-none data-[disabled]:pointer-events-none [&_svg]:pointer-events-none",
-        }),
+        "flex h-11 w-full flex-row items-center justify-between gap-2 rounded-xl border-[1.5px] px-3",
+        selected
+          ? "border-ink bg-accent"
+          : "active:bg-accent-soft border-transparent",
         props.disabled && "opacity-50",
         className,
       )}
       {...props}
     >
-      <View className="absolute right-2 flex size-3.5 items-center justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <Icon as={Check} className="text-accent size-4 shrink-0" />
-        </SelectPrimitive.ItemIndicator>
-      </View>
-      <SelectPrimitive.ItemText className="font-inter-medium text-foreground select-none text-sm" />
+      <SelectPrimitive.ItemText
+        className={cn(
+          "text-foreground select-none text-[15px]",
+          selected ? "font-manrope-extrabold" : "font-manrope-bold",
+        )}
+      />
+      <SelectPrimitive.ItemIndicator>
+        <Icon
+          as={Check}
+          size={17}
+          strokeWidth={2.8}
+          className="text-foreground"
+        />
+      </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   );
 }

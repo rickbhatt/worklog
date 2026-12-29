@@ -1,98 +1,128 @@
 import {
-  PressableScale,
+  HardPressable,
   type PressableScaleProps,
 } from "@/components/ui/pressable";
 import { TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/theme/theme-provider";
-import { cva, type VariantProps } from "class-variance-authority";
+import type { ShadowLevel } from "@/theme/tokens";
+import { cva } from "class-variance-authority";
 import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
 import { useCallback } from "react";
-import { StyleSheet, View } from "react-native";
+
+type Variant = "primary" | "secondary" | "tertiary" | "destructive";
+
+/**
+ * `default` is a full-width button; `pair` two side by side at the bottom of a
+ * sheet; `dialog` the ones in dialogs; `field` next to a text field; `card` in a
+ * card; `sm` in headers; `icon` / `iconField` square icon buttons.
+ */
+type Size =
+  | "default"
+  | "pair"
+  | "dialog"
+  | "field"
+  | "card"
+  | "sm"
+  | "icon"
+  | "iconField";
+
+const RADIUS: Record<Size, number> = {
+  default: 16,
+  pair: 16,
+  dialog: 15,
+  field: 14,
+  card: 14,
+  sm: 14,
+  icon: 14,
+  iconField: 14,
+};
 
 const buttonVariants = cva(
-  "shrink-0 flex-row items-center justify-center gap-2.5",
+  "flex-row items-center justify-center gap-2 border-ink",
   {
     variants: {
       variant: {
-        // Primary action: crimson gradient + coloured shadow (drawn in JSX).
-        gradient: "",
-        secondary: "bg-raised",
-        outline: "bg-surface border border-line",
-        ghost: "bg-transparent",
-        destructive: "bg-accent-soft",
-        // kept for existing call sites: a bare 44px icon button
-        iconOnly: "bg-transparent",
+        /** Yellow: the main action. */
+        primary: "bg-accent",
+        /** Lilac: Skip, Sign out, Reset to auto. */
+        secondary: "bg-lilac",
+        /** White: every Cancel, and quiet icon buttons. */
+        tertiary: "bg-surface",
+        /** Solid red: Delete in a dialog. */
+        destructive: "bg-destructive",
       },
       size: {
-        default: "h-14 px-5 rounded-[18px]",
-        sm: "h-11 px-4 rounded-[14px]",
-        icon: "h-11 w-11 rounded-[14px] p-0",
+        default: "h-[54px] px-4",
+        pair: "h-[54px] px-4",
+        dialog: "h-[50px] px-3",
+        field: "h-[52px] px-4",
+        card: "h-12 px-4",
+        sm: "h-11 px-4",
+        icon: "h-11 w-11",
+        iconField: "h-[52px] w-[52px]",
       },
-    },
-    defaultVariants: {
-      variant: "gradient",
-      size: "default",
     },
   },
 );
 
-const buttonTextVariants = cva("", {
-  variants: {
-    variant: {
-      gradient: "font-manrope-extrabold text-base text-on-accent",
-      secondary: "font-inter-semibold text-sm text-foreground",
-      outline: "font-inter-semibold text-sm text-foreground",
-      ghost: "font-inter-semibold text-sm text-foreground",
-      destructive: "font-inter-semibold text-sm text-accent",
-      iconOnly: "",
-    },
-    size: {
-      default: "",
-      sm: "text-sm",
-      icon: "",
-    },
-  },
-  defaultVariants: {
-    variant: "gradient",
-    size: "default",
-  },
-});
+const TEXT_SIZE: Record<Size, string> = {
+  default: "text-base",
+  pair: "text-base",
+  dialog: "text-[15px]",
+  field: "text-[15px]",
+  card: "text-[15px]",
+  sm: "text-sm",
+  icon: "",
+  iconField: "",
+};
+
+/** Outline and shadow get heavier the more the button matters. */
+const getWeight = (
+  variant: Variant,
+  size: Size,
+): { level: ShadowLevel; border: string } => {
+  if (variant === "tertiary" || size === "icon" || size === "iconField") {
+    return { level: "subtle", border: "border-[1.5px]" };
+  }
+  if (variant === "primary" && size === "default") {
+    return { level: "primary", border: "border-[2.5px]" };
+  }
+  return { level: "bold", border: "border-2" };
+};
 
 type ButtonProps = Omit<
   PressableScaleProps,
-  "children" | "onPress" | "onLongPress"
-> &
-  VariantProps<typeof buttonVariants> & {
-    children?: React.ReactNode;
-    onPress?: () => void;
-    onLongPress?: () => void;
-  };
+  "children" | "onPress" | "onLongPress" | "className" | "style"
+> & {
+  variant?: Variant;
+  size?: Size;
+  /** Layout inside the parent (`flex-1`, `self-stretch`, margins). */
+  className?: string;
+  children?: React.ReactNode;
+  onPress?: () => void;
+  onLongPress?: () => void;
+};
 
 /**
- * App button, rendered with pressto's PressableScale (scale-on-press feedback)
- * plus haptics. Handlers are called without arguments: pressto reports its own
+ * App button: ink outline and a hard shadow it slides into when pressed, plus
+ * haptics. Handlers are called without arguments: pressto reports its own
  * press-state object, not a React Native GestureResponderEvent.
  *
- * The default `gradient` variant is the primary action style (white text on
- * the crimson gradient). Children should use `Text` from `ui/text` so they
- * pick up the variant's text style.
+ * Children should use `Text` from `ui/text` so they pick up the variant's
+ * text style. A full-width button leaves room for its shadow on the right.
  */
 function Button({
   className,
-  variant,
-  size,
+  variant = "primary",
+  size = "default",
   onPress,
   onLongPress,
   disabled,
-  style,
   children,
   ...props
 }: ButtonProps) {
-  const { gradient, shadows } = useTheme();
-  const isGradient = (variant ?? "gradient") === "gradient";
-  const radius = size === "sm" || size === "icon" ? 14 : 18;
+  const isMain = variant === "primary" && size === "default";
+  const { level, border } = getWeight(variant, size);
 
   const handlePress = useCallback(() => {
     if (disabled) return;
@@ -107,47 +137,32 @@ function Button({
   }, [onLongPress, disabled]);
 
   return (
-    <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
-      <PressableScale
+    <TextClassContext.Provider
+      value={cn(
+        "font-manrope-extrabold",
+        TEXT_SIZE[size],
+        variant === "destructive" ? "text-white" : "text-foreground",
+      )}
+    >
+      <HardPressable
+        level={level}
+        radius={isMain ? 17 : RADIUS[size]}
+        containerClassName={cn(size === "default" && "mr-1", className)}
         className={cn(
-          disabled && "opacity-50",
           buttonVariants({ variant, size }),
-          className,
+          border,
+          isMain && "h-14",
         )}
-        style={style}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !!disabled }}
         onPress={handlePress}
         onLongPress={onLongPress ? handleLongPress : undefined}
         disabled={disabled}
         {...props}
       >
-        {isGradient && (
-          // The shadow lives on a plain rounded View: on the pressable itself
-          // Android draws it with square corners.
-          <View
-            pointerEvents="none"
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                borderRadius: radius,
-                boxShadow: disabled ? undefined : shadows.glow,
-              },
-            ]}
-          >
-            <LinearGradient
-              colors={gradient.colors}
-              start={gradient.start}
-              end={gradient.end}
-              style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
-            />
-          </View>
-        )}
         {children}
-      </PressableScale>
+      </HardPressable>
     </TextClassContext.Provider>
   );
 }
 
-export { Button, buttonTextVariants, buttonVariants };
+export { Button };
 export type { ButtonProps };
